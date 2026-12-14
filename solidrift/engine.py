@@ -161,6 +161,9 @@ def quality(pair, backend, budget, span):
                   'output':fm,'reference':rm, 'exact_output':fcheck,'exact_reference':rcheck,
                   'surface_correspondence':surface}
 
+REPAIR_SCALES = (1e-7, 1e-6, 1e-5, 1e-4)
+
+
 def repair_pair(reduction, backend, budget):
     pair,originals = reduction['operands'],reduction['original_operands']
     span = max(max(v[k] for m in pair for v in m['vertices'])-min(v[k] for m in pair for v in m['vertices']) for k in range(3))
@@ -169,7 +172,7 @@ def repair_pair(reduction, backend, budget):
     accepted, attempts = None, []
     start = budget.queries
     exhausted = False
-    for scale in (1e-7,1e-6,1e-5,1e-4):
+    for scale in REPAIR_SCALES:
         for side,m in enumerate(pair):
             for group in groups[side]:
                 for sign in (1,-1):

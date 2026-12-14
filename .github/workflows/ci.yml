@@ -35,3 +35,35 @@ jobs:
           cd /tmp
           /tmp/solidrift-installed/bin/python -m solidrift --version
           /tmp/solidrift-installed/bin/python -c "from importlib.resources import files; r=files('solidrift'); assert (r/'fixtures/Offset3.obj').read_bytes(); assert (r/'fixtures/LICENSE').read_bytes(); assert '__SOLIDRIFT_DATA__' in (r/'web/index.html').read_text()"
+      - name: Follow a witness back to its source and download the same report
+        if: matrix.python == '3.14'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-save --ignore-scripts playwright-core@1.65.0 axe-core@4.12.1
+          /tmp/solidrift-installed/bin/python -I scripts/build_site.py docs/presentation/case --out "$RUNNER_TEMP/reader"
+          python -m http.server 4481 --bind 127.0.0.1 --directory "$RUNNER_TEMP/reader" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4481/ -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/browser.cjs "$RUNNER_TEMP/reader"
+      - name: Keep the recorded witness views for review
+        if: always() && matrix.python == '3.14'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solidrift-witness
+          path: work/screens/*.png
+          retention-days: 7
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Run five native queries on the preserved case
+        run: |
+          python -m pip install --only-binary=:all: 'bpy==5.2.1'
+          python -m pip install --no-deps .
+          python -I tests/native_journey.py

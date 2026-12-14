@@ -4,7 +4,7 @@
 
 A Boolean union should combine both input solids. On this Manifold regression case, Blender's `FLOAT` solver drops the second region. Solidrift reduces the inputs while retaining that omission, then lifts a small, reversible geometry intervention back to the full model.
 
-[Try the native case](#try-the-case) · [Open the fresh investigation and reader guide](docs/presentation/README.md) · [Download the native example](https://raw.githubusercontent.com/nazeeh111/Solidrift/759241488e51110d11a94b05a8aca7681bee833a/docs/presentation/solidrift-native-reader.zip)
+[Trace the saved case](#trace-a-patch-to-its-source) · [Try the native case](#try-the-case) · [Open the fresh investigation and reader guide](docs/presentation/README.md) · [Download the native example](https://raw.githubusercontent.com/nazeeh111/Solidrift/759241488e51110d11a94b05a8aca7681bee833a/docs/presentation/solidrift-native-reader.zip)
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/presentation/witness-mobile.png">
@@ -13,7 +13,7 @@ A Boolean union should combine both input solids. On this Manifold regression ca
 
 ## A failure a maintainer can carry
 
-A fresh **Blender 5.2.1 LTS** run, build **`9e2066aef7ef`**, made 395 native Boolean queries. It accepted 60 contractions, taking **132 triangles to 12**, with both operands remaining valid closed solids under Solidrift's conservative stored-number guard. This is one bounded greedy result, not a globally smallest witness.
+The recorded **Blender 5.2.1 LTS** run, build **`9e2066aef7ef`**, made 395 native Boolean queries. It accepted 60 contractions, taking **132 triangles to 12**, with both operands remaining valid closed solids under Solidrift's conservative stored-number guard. This is one bounded greedy result, not a globally smallest witness.
 
 The accepted intervention moves three witness vertices whose ancestry covers thirteen original vertices in operand A. Operand B and every face index stay unchanged. The repaired `FLOAT` and `MANIFOLD` outputs have matching oriented triangles, with paired surface separation bounded by **4.272e−6 model units**. Undo restores the original input coordinates exactly and reproduces the omission. This changes the input geometry; it does not fix Blender's implementation or prove the ideal union.
 
@@ -22,6 +22,19 @@ The [native `.blend`](docs/presentation/native/inspection.blend), [editable nati
 The two input meshes are Manifold's Apache-2.0 regression data, not our original models. Solidrift supplies the reducer, ancestry lift, bounded intervention search, conservative geometry checks and portable inspection workflow. Blender supplies the Boolean implementations; MANIFOLD is a comparator, not ground truth.
 
 The original [19-second geometry tour](https://nazeeh111.github.io/Solidrift/tour.html), [poster](docs/media/solidrift-tour.jpg) and [editable tour source](tools/tour/README.md) remain available. That recorded Original → Reduction → Witness → Repair → Undo investigation samples stored input states and shows only stored native output surfaces. The browser viewer never runs Blender.
+
+## Trace a patch to its source
+
+Clone the repository, then run these commands in its root with Python 3.10 or later. The saved case needs no Blender installation or Python dependencies.
+
+```sh
+python -m solidrift verify docs/presentation/case/report.json
+python -m solidrift view docs/presentation/case/report.json --out investigation.html
+```
+
+Look for `"valid": true` and `"replayed_steps": 60`. Open **investigation.html** and choose an index under **Ancestry → Intervention**. The highlighted witness vertex consumed that original vertex. Choose **Locate** to see all of its sources on the full model, then **Return** to inspect the same step. Arrow keys orbit, plus and minus zoom, and R resets both views.
+
+The viewer shows stored observations. The CLI also checks the original OBJ bytes and replays geometry, ancestry, repair and undo. **Download report** keeps the exact JSON bytes, so the SHA-256 in the reader matches the CLI’s `report_sha256`. Keep the corresponding `originals/` directory beside the downloaded JSON for verification. The archived HTML and ZIP preserve the earlier reader. Generate a new page with `view` for these tracing controls.
 
 ## Try the case
 
@@ -82,7 +95,7 @@ See [the evidence](docs/EVIDENCE.md), [architecture](docs/ARCHITECTURE.md) and [
 
 ## Save and replay a checked intervention
 
-For a completed `repaired` report, bind its verified stored evidence to a portable intervention and apply it to the same normalized binary32 geometry:
+For a completed `repaired` report, bind its verified stored evidence to a portable intervention and apply it to the same normalized binary32 geometry. Run `python -m pip install .` in an isolated environment to get the `solidrift` command. For the bundled case, use `docs/presentation/case` in place of `output` below.
 
 ```sh
 solidrift artifact output/report.json --out intervention.json
@@ -92,6 +105,8 @@ solidrift replay output/report.json intervention.json output/originals/A.obj out
 ```
 
 All output paths must be new. `apply` and `undo` check the source-bound report, exact indexed geometry and per-vertex preconditions; they do not launch Blender. `replay` separately checks the recorded Blender version/build and reruns the original failure, full repaired FLOAT/MANIFOLD comparison and actual undo failure. Each completed directory has `result.json`; failed or interrupted runs can leave partial files without that marker. Reuse a fresh path. The hashes bind recorded bytes and code, not authorship; source and report directories must remain stable during use. Agreement with an independent solver is not a proof of the true union, and this remains a bounded failure family and intervention search.
+
+Interventions contain hashes of the engine code. After updating, keep the historical intervention and regenerate a separately named one with `solidrift artifact output/report.json --out rechecked.json`. Compare the report, source and geometry digests, side and changes before use. An older intervention remains usable with the code revision that created it.
 
 Report and intervention paths may be symlinks to regular files. Keep the preserved originals beside the report path you pass to the command. Admission opens the target without blocking on special files, checks the opened descriptor is regular, and enforces the byte limit while reading. Keep input parent directories stable during use; this is not a hostile filesystem sandbox.
 

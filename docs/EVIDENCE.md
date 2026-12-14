@@ -10,6 +10,16 @@ That command checks stored original bytes, input conversion, operand validity, a
 
 From version 0.1.2, retained output signed integrals are recomputed using exact rational arithmetic on stored coordinates and compared with serialized native volumes at relative tolerance `1e-9`, without an absolute floor. Failure tests use the recomputed values. Intermediate per-contraction output surfaces were not retained, so those steps' output-volume observations remain recorded native claims; replay independently checks their input geometry and internally consistent predicate values, not a fresh backend query. A consistent report is not authenticated evidence of who ran Blender.
 
+## Check a saved investigation
+
+`python -m scripts.time_replay` times one full 60-step verification of the [5.2.1 report](presentation/case/report.json) from a fresh process. Run each sample in a new process with the same interpreter and bytes. Compare process CPU and elapsed seconds separately. The measurement excludes interpreter startup, imports, and Blender. The source SHA-256 is `b125b139a21096cfa323ee0f164c540f1296980d65ab7af7da7c5e85c43cfd73`. The public demo has its own digest because its site build sanitizes paths and tags the report as a demo.
+
+The verifier reconstructs each step number, named operand, ordered edge, predecessor positions, source clusters, binary32 result and recorded predicate. It checks increasing query ordinals within the reduction budget. The accepted intervention must be the final recorded attempt and use a boundary group and translation from the search. A relative tolerance of `1e-12` covers normal rounding across runtimes. Rounded geometry, patch coordinates, ancestry and undo must still match exactly. This check cannot prove which unsuccessful attempts occurred.
+
+The browser checks input-state reconstruction and patch ancestry, and carries the input [Blob bytes](https://developer.mozilla.org/en-US/docs/Web/API/Blob/arrayBuffer) to the download. An offline page embeds the original UTF-8 document as escaped text. Browser checks exclude source-file hashes, solver execution and solid validity. Use `verify` with the preserved originals. Older generated readers may reformat the JSON.
+
+For native regression testing, the separate [five-query probe](../tests/native_journey.py) uses the [Blender 5.2.1 Python module](https://pypi.org/project/bpy/5.2.1/) in a disposable Python 3.13 environment. It reports both build identities, tests the original and reduced failure, compares both repaired outputs, and checks the restored failure. This cross-build probe runs independently of the CLI’s matching-executable `replay` contract. The optional Linux wheel is about 402 MB. Ordinary installation and stored replay need none of it.
+
 ## Backend compatibility
 
 A fresh run on 29 October 2026 used the same fixture bytes and default query/time limits with two installed Blender builds:

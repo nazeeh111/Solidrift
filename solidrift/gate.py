@@ -1,8 +1,18 @@
-"""Cache only exact immutable coordinate/index tuples, never backend results."""
+"""Cache immutable geometry snapshots, never native solver results."""
+from copy import deepcopy
 from functools import lru_cache
-from .guard import check_exact as raw_check
+
+from .guard import admission_error, check_exact as raw_check
+
+
 @lru_cache(maxsize=256)
 def _cached(vertices, faces):
     return raw_check(vertices, faces)
+
+
 def check_exact(vertices, faces):
-    return _cached(tuple(tuple(p) for p in vertices), tuple(tuple(f) for f in faces))
+    error = admission_error(vertices, faces)
+    if error:
+        return {'valid': False, 'reasons': [error]}
+    result = _cached(tuple(map(tuple, vertices)), tuple(map(tuple, faces)))
+    return deepcopy(result)
