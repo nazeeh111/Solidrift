@@ -40,6 +40,14 @@ class TraceTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(InputError):
                 verify(CASE, report=report)
 
+    def test_reject_boolean_indices_in_each_correspondence(self):
+        for stage in ('witness_check', 'full_check'):
+            report = json.loads(CASE.read_bytes())
+            mapping = report['repair']['accepted'][stage]['surface_correspondence']['vertex_mapping']
+            mapping[mapping.index(0)] = False
+            with self.subTest(stage=stage), self.assertRaisesRegex(InputError, 'correspondence'):
+                verify(CASE, report=report)
+
     def test_refuse_ambiguous_json(self):
         for data in (b'{"schema_version":true}', b'{"schema_version":1,"result":1e999}',
                      b'{"schema_version":1,"stage":{"side":0,"side":1}}'):

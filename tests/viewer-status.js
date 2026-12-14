@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(path.join(__dirname,'../solidrift/web/app.js'),'utf8');
 const mesh={name:'test',vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,1]],faces:[[0,2,1],[0,1,3],[0,3,2],[1,2,3]],ancestry:[0,1,2,3].map(i=>({cluster:[i],weights:{[i]:1}}))};
-const report={schema_version:1,baseline:{inputs:{A:mesh,B:mesh},outputs:{FLOAT:mesh,MANIFOLD:mesh}},reduction:{original_operands:[mesh,mesh],operands:[mesh,mesh],accepted_steps:[],final_outputs:{FLOAT:mesh,MANIFOLD:mesh}},repair:{accepted:{full_repaired:[mesh,mesh],undo_inputs:[mesh,mesh],undo_signature:{geometry:mesh},full_check:{output_geometry:mesh,reference_geometry:mesh},intervention:{side:0,vertices:[0,1,2],delta:[0,0,0]},cluster:[0,1,2]}}};
+const report={schema_version:1,baseline:{operation:'UNION',inputs:{A:mesh,B:mesh},outputs:{FLOAT:mesh,MANIFOLD:mesh}},reduction:{original_operands:[mesh,mesh],operands:[mesh,mesh],accepted_steps:[],final_outputs:{FLOAT:mesh,MANIFOLD:mesh}},repair:{accepted:{patch:[0,1,2].map(vertex=>({vertex,before:mesh.vertices[vertex],after:mesh.vertices[vertex]})),witness_repaired:[mesh,mesh],full_repaired:[mesh,mesh],undo_inputs:[mesh,mesh],undo_signature:{geometry:mesh},full_check:{output_geometry:mesh,reference_geometry:mesh},intervention:{side:0,vertices:[0,1,2],delta:[0,0,0]},cluster:[0,1,2]}}};
 function harness(r,fetch){
  let download;
  const ids={},buttons=['original','witness','repaired','undo'].map(s=>element(s)),workbench=element();
@@ -183,4 +183,56 @@ async function nativeTraceAndIdentity(){
  assert.deepEqual(await remote.saved(),original);
  console.log('PASS: 13 source-to-witness round trips, original and BOM/CRLF identity, conflicting ancestry, fetch and stale imports.');
 }
-stageImportRegressions().then(nativeTraceAndIdentity).catch(error=>{console.error(error);process.exitCode=1;});
+
+async function repairIdentity(){
+ const root=path.join(__dirname,'..');
+ for (const file of ['docs/presentation/case/report.json','tests/fixtures/native-report.json']) {
+  const bytes=fs.readFileSync(path.join(root,file));
+  const native=JSON.parse(bytes);
+  const page=harness(bytes.toString());
+  const {get}=page;
+  assert.equal(get('error').hidden,true,get('error').textContent);
+  page.buttons[2].click();
+  const display=get('third-detail').textContent;
+  const [mantissa,exponent]=display.split('≤ ')[1].split('e');
+  const fraction=mantissa.split('.')[1]?.length??0;
+  const coefficient=BigInt(mantissa.replace('.',''));
+  const scale=Number(exponent)-fraction;
+  const [n,d='1']=native.repair.accepted.full_check.surface_correspondence.max_vertex_squared_distance_exact.split('/');
+  assert.ok(coefficient**2n*BigInt(d)*10n**BigInt(Math.max(0,2*scale)) >=
+    BigInt(n)*10n**BigInt(Math.max(0,-2*scale)),display);
+  get('patch-vertices').children[0].click();
+  const chosen=get('selection').textContent;
+  for(const corrupt of [
+   r=>r.baseline.operation='DIFFERENCE',
+   r=>r.repair.accepted.patch[0].vertex=1,
+   r=>r.repair.accepted.patch[0].before[1]+=1,
+   r=>r.repair.accepted.patch[0].after[2]+=1,
+   r=>r.repair.accepted.patch.pop(),
+   r=>r.repair.accepted.full_repaired[0].ancestry[4].cluster=[12],
+   r=>r.repair.accepted.witness_repaired[0].ancestry[1].cluster=[99],
+   r=>r.repair.accepted.undo_inputs[0].ancestry[0].weights={'0':false},
+   r=>r.reduction.operands[0].ancestry[2].weights={},
+   r=>r.repair.accepted.full_check.surface_correspondence.vertex_mapping[0]=false,
+  ]){
+   const bad=structuredClone(native);
+   corrupt(bad);
+   await page.open(new Blob([JSON.stringify(bad)]));
+   assert.equal(get('error').hidden,false,String(corrupt));
+   assert.match(get('error').textContent,/previous report remains/);
+   assert.equal(page.workbench.dataset.stage,'witness');
+   assert.equal(get('selection').textContent,chosen);
+   assert.deepEqual(await page.saved(),bytes);
+  }
+  await page.open(new Blob([bytes]));
+  assert.equal(get('error').hidden,true);
+  assert.equal(get('patch-vertices').children.length,13);
+  for(const chip of get('patch-vertices').children){
+   chip.click();get('locate').click();get('locate').click();
+   assert.equal(page.workbench.dataset.stage,'witness');
+  }
+ }
+ console.log('PASS: both displayed bounds cover the exact squared distances. 20 contradictory imports retained selection and original bytes.');
+}
+
+stageImportRegressions().then(nativeTraceAndIdentity).then(repairIdentity).catch(error=>{console.error(error);process.exitCode=1;});

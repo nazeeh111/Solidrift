@@ -15,6 +15,9 @@
   function validate(r) {
     if (!r || r.schema_version !== 1 || !r.baseline || !r.baseline.inputs || !r.baseline.outputs) throw Error('Expected a Solidrift schema 1 report with native baseline geometry.');
     if ([r.status,r.baseline.backend,r.baseline.build_hash].some(x=>x!=null && typeof x!=='string')) throw Error('Invalid native run identity.');
+    if (r.baseline.operation!=='UNION' && !(r.status==='no_failure' && r.baseline.operation===undefined)) {
+      throw Error('Expected a UNION investigation.');
+    }
     const inputs = Object.values(r.baseline.inputs);
     if (inputs.length !== 2 || !inputs.every(m=>meshOK(m) && m.vertices.length<=256 && m.faces.length<=256) || !meshOK(r.baseline.outputs.FLOAT)) throw Error('Invalid or oversized baseline meshes.');
     if ((r.status==='repaired' || r.status==='witness') && !r.reduction) throw Error('The completed witness is missing.');
@@ -32,13 +35,55 @@
   }
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
   const sameMesh = (a,b) => same(a.vertices,b.vertices) && same(a.faces,b.faces);
-  const clusters = mesh => mesh.ancestry?.map(item=>item.cluster);
+  const sameAncestry = (a,b) => Array.isArray(a) && Array.isArray(b) && a.length===b.length &&
+    a.every((item,i)=>same(item?.cluster,b[i]?.cluster) && same(item?.weights,b[i]?.weights));
+  const sameOperand = (a,b) => meshOK(b) && a.name===b.name && sameMesh(a,b) && sameAncestry(a.ancestry,b.ancestry);
+  const samePair = (pair,saved) => Array.isArray(saved) && saved.length===2 &&
+    pair.every((m,i)=>sameOperand(m,saved[i]));
+  function translated(pair,side,indices,delta) {
+    const copy=clone(pair);
+    for (const index of indices) {
+      copy[side].vertices[index]=pair[side].vertices[index].map((x,k)=>Math.fround(x+delta[k]));
+    }
+    return copy;
+  }
+  function verifyRepair(accepted,originals,witness) {
+    const {side,vertices,delta}=accepted.intervention;
+    if (!Array.isArray(vertices) || !vertices.length || vertices.length !== new Set(vertices).size ||
+        !vertices.every(i=>Number.isInteger(i) && i>=0 && i<witness[side].vertices.length)) {
+      throw Error('Invalid intervention vertices.');
+    }
+    const lifted=vertices.flatMap(i=>witness[side].ancestry[i].cluster).sort((a,b)=>a-b);
+    if (!same(lifted,accepted.cluster)) throw Error('Patch sources differ from the witness ancestry.');
+    const expected=translated(originals,side,lifted,delta);
+    const patch=accepted.patch;
+    if (!Array.isArray(patch) || patch.length!==lifted.length || !lifted.every((index,i)=>
+      patch[i]?.vertex===index && same(patch[i].before,originals[side].vertices[index]) &&
+      same(patch[i].after,expected[side].vertices[index]))) {
+      throw Error('Patch entries differ from the replayed source indices or coordinates.');
+    }
+    if (!samePair(expected,accepted.full_repaired) ||
+        !samePair(translated(witness,side,vertices,delta),accepted.witness_repaired) ||
+        !samePair(originals,accepted.undo_inputs)) {
+      throw Error('Repaired or restored geometry and ancestry differ from this trace.');
+    }
+    for (const check of [accepted.full_check,accepted.witness_check]) {
+      const surface=check?.surface_correspondence;
+      if (!surface) continue;
+      const map=surface.vertex_mapping;
+      if (!Array.isArray(map) || map.length!==check.output_geometry?.vertices?.length ||
+          map.length!==check.reference_geometry?.vertices?.length || new Set(map).size!==map.length ||
+          !map.every(i=>Number.isInteger(i) && i>=0 && i<map.length)) {
+        throw Error('Invalid paired-surface vertex mapping.');
+      }
+    }
+  }
   function replay(r) {
     if (!r.reduction) return [];
     const originals = Object.values(r.baseline.inputs);
     let pair = r.reduction.original_operands;
     if (pair.length !== 2 || !pair.every((m,i)=>meshOK(m) && sameMesh(m,originals[i]) &&
-        same(clusters(m),m.vertices.map((_,v)=>[v])))) {
+        sameAncestry(m.ancestry,m.vertices.map((_,v)=>({cluster:[v],weights:{[v]:1}}))))) {
       throw Error('Original geometry or ancestry differs from the baseline.');
     }
     const values = [pair];
@@ -63,33 +108,32 @@
       m.vertices[u] = after;
       m.vertices.splice(v,1);
       m.faces = m.faces.filter(f => !(f.includes(u) && f.includes(v))).map(f => f.map(i => (i === v ? u : i)).map(i => i > v ? i-1 : i));
-      m.ancestry[u] = {cluster:[...left,...right].sort((a,b)=>a-b)};
+      const weights={};
+      for (const [index,amount] of [[u,1-weight],[v,weight]]) {
+        if (!amount) continue;
+        for (const [source,w] of Object.entries(m.ancestry[index].weights)) weights[source]=amount*w;
+      }
+      m.ancestry[u] = {cluster:[...left,...right].sort((a,b)=>a-b),weights};
       m.ancestry.splice(v,1);
       if (!meshOK(m)) throw Error('Trace creates invalid indices or coordinates.');
       values.push(pair);
     }
-    if (!pair.every((m,i) => sameMesh(m,r.reduction.operands[i]) && same(clusters(m),clusters(r.reduction.operands[i])))) {
+    if (!samePair(pair,r.reduction.operands)) {
       throw Error('Trace does not reconstruct the stored witness geometry and ancestry.');
     }
-    const accepted = r.repair?.accepted;
-    if (accepted && r.status === 'repaired') {
-      const {side,vertices,delta} = accepted.intervention;
-      if (!Array.isArray(vertices) || !vertices.length || vertices.length !== new Set(vertices).size ||
-          !vertices.every(i=>Number.isInteger(i) && i>=0 && i<pair[side].vertices.length)) throw Error('Invalid intervention vertices.');
-      const lifted = vertices.flatMap(i=>pair[side].ancestry[i].cluster).sort((a,b)=>a-b);
-      if (!same(lifted,accepted.cluster)) throw Error('Patch sources differ from the witness ancestry.');
-      const expected = clone(originals);
-      for (const index of lifted) {
-        const p = expected[side].vertices[index];
-        expected[side].vertices[index] = p.map((x,k)=>Math.fround(x+delta[k]));
-      }
-      if (!expected.every((m,i)=>sameMesh(m,accepted.full_repaired[i])) ||
-          !originals.every((m,i)=>sameMesh(m,accepted.undo_inputs[i]))) throw Error('The repair or undo differs from this trace.');
-    }
+    if (r.status==='repaired') verifyRepair(r.repair.accepted,r.reduction.original_operands,pair);
     return values;
   }
   function text(id,value) { $(id).textContent = value ?? ''; }
   function format(value) { return Number.isFinite(value) ? value.toPrecision(5) : 'unavailable'; }
+  function upperBound(value) {
+    if (value===0) return '0';
+    // Start at 18 significant digits. Advancing the leading five by one
+    // whole decimal unit rounds a positive binary upper bound outward.
+    const [digits,exponent]=value.toExponential(17).split('e');
+    const next=Number(digits.replace('.','').slice(0,5))+1;
+    return String(next/10000)+'e'+Number(exponent);
+  }
   function completedReduction() { return ['repaired','witness'].includes(report?.status) && states.length > 0; }
   function load(r,blob,local) {
     const candidate = validate(r), candidateStates = replay(candidate);
@@ -195,7 +239,7 @@
     text('third-label',stage==='repaired'?'FULL-MODEL PATCH':partial?'STORED INPUT COUNTS':'REDUCTION');
     text('third',stage==='repaired'?`${report.repair.accepted.cluster.length} vertices`:report.reduction&&report.status!=='no_failure'?`${original} → ${report.reduction.operands.reduce((s,m)=>s+m.faces.length,0)}`:'—');
     const bound=report.repair?.accepted?.full_check?.surface_correspondence?.whole_paired_surface_distance_upper_bound ?? report.repair?.accepted?.full_check?.correspondence?.distance_bound;
-    text('third-detail',stage==='repaired'?(bound?`Paired surface separation ≤ ${format(bound)}`:'Paired exported surfaces checked in native run'):partial?'Recorded geometry only; no completed reduction is claimed.':complete?'Valid inputs; same declared omission family':'No failure-preserving reduction in this report');
+    text('third-detail',stage==='repaired'?(Number.isFinite(bound)&&bound>=0?`Paired surface separation ≤ ${upperBound(bound)}`:'Paired exported surfaces checked in native run'):partial?'Recorded geometry only; no completed reduction is claimed.':complete?'Valid inputs; same declared omission family':'No failure-preserving reduction in this report');
     const s=end?trace?.[end-1]:null;
     text('step-detail',s?`Step ${end} · operand ${s.operand===0?'A':'B'} · edge ${s.edge.join(' ↔ ')} · ${s.choice} · query ${s.native_query}`:'State 0 · original imported operands');
     text('input-note',stage==='witness'?'Click a vertex or use the ancestry controls below':'Drag to orbit · scroll to zoom · R to reset');

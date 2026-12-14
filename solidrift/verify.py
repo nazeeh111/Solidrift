@@ -152,7 +152,7 @@ def _verify(path, r):
         require(identical(metadata['conversion'],source['conversion']),'source conversion metadata mismatch')
         mesh['name']=name;originals.append(mesh);validate_mesh(mesh)
     b=r['baseline']
-    require(b.get('operation', 'UNION') == 'UNION', 'expected UNION operation')
+    require(b.get('operation', 'UNION' if r['status']=='no_failure' else None) == 'UNION', 'expected UNION operation')
     require(list(b['inputs'])==['A.obj','B.obj'],'baseline operand identity/order mismatch')
     require(all(identical(geometry(x),geometry(y)) for x,y in zip(originals,b['inputs'].values())),'baseline does not match preserved sources')
     validate_mesh(b['outputs']['MANIFOLD']);output_integral(b['outputs']['MANIFOLD'])
@@ -242,7 +242,7 @@ def _verify(path, r):
             span=span_of(reduced if key=='witness_check' else d['original_operands'])
             c=correspondence(f,reference,span*1e-6)
             require(c['bijection'] and c['within_tolerance'],'repair surface correspondence failed')
-            require(c==q['surface_correspondence'],'stored correspondence/bound differs from recomputation')
+            require(identical(c,q['surface_correspondence']),'stored correspondence/bound differs from recomputation')
             fm,rm=check(f['vertices'],f['faces']),check(reference['vertices'],reference['faces'])
             require(abs(fm['volume']-rm['volume'])<=max(abs(rm['volume']),1)*1e-5,'repair volumes disagree')
         undo=bind_signature(a['undo_signature'],original_metrics,output_integral(a['undo_signature']['geometry']))
