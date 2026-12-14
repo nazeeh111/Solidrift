@@ -25,7 +25,7 @@ def slice_plane(t,plane,n):
     for k in range(3):
         l=(k+1)%3
         if distances[k]*distances[l]<0:
-            found.add(lerp(t[k],t[l],distances[k]/(distances[k]-distances[l])))
+            found.add(lerp(t[k],t[l],Q(distances[k], distances[k]-distances[l])))
     return found
 def coplanar_points(a,b,n):
     # Vertices plus exact edge intersections characterize intersection polygon.
@@ -37,13 +37,14 @@ def coplanar_points(a,b,n):
             r,s=bb[j],bb[(j+1)%3]; v=sub(s,r); w=sub(r,p)
             det=u[0]*v[1]-u[1]*v[0]
             if det:
-                t=(w[0]*v[1]-w[1]*v[0])/det
-                z=(w[0]*u[1]-w[1]*u[0])/det
+                t=Q(w[0]*v[1]-w[1]*v[0], det)
+                z=Q(w[0]*u[1]-w[1]*u[0], det)
                 if 0<=t<=1 and 0<=z<=1: points.add(lerp(a[i],a[(i+1)%3],t))
             # Collinear endpoints already handled by in_tri.
     return points
-def tri_intersection(a,b):
-    na,nb=normal(a),normal(b)
+def tri_intersection(a,b,na=None,nb=None):
+    if na is None:na=normal(a)
+    if nb is None:nb=normal(b)
     if not any(na) or not any(nb): return None, 'degenerate'
     da=[dot(na,sub(p,a[0])) for p in b]
     db=[dot(nb,sub(p,b[0])) for p in a]
@@ -65,11 +66,25 @@ def on_allowed(p,shared):
     if not any(d):return False
     if any(cross(sub(p,a),d)):return False
     k=next(k for k in range(3) if d[k])
-    t=(p[k]-a[k])/d[k]
+    t=Q(p[k]-a[k], d[k])
     return 0<=t<=1
 
+def _scaled(vertices):
+    """Scale all binary inputs exactly to integers for determinant tests.
+
+    Binary denominators are powers of two, so the largest is a common
+    denominator. Keep general rationals on the direct Fraction path if
+    denominators do not divide it. No rounding or unbounded LCM.
+    """
+    ratios = [[x.as_integer_ratio() for x in p] for p in vertices]
+    scale = max(d for p in ratios for _, d in p)
+    if any(scale % d for p in ratios for _, d in p):
+        return [tuple(Q(x) for x in p) for p in vertices], 1
+    return [tuple(n * (scale // d) for n, d in p) for p in ratios], scale
+
+
 def inspect(vertices,faces):
-    vv=[tuple(Q(x) for x in p) for p in vertices]
+    vv,scale=_scaled(vertices)
     tt=[[vv[i] for i in f] for f in faces]
     edges=defaultdict(list); links=defaultdict(list)
     for fi,f in enumerate(faces):
@@ -86,20 +101,29 @@ def inspect(vertices,faces):
             if u in seen:continue
             seen.add(u);pending.extend(graph[u])
         if any(len(x)!=2 for x in graph.values()) or len(seen)!=len(graph):bad_links.append(v)
-    degenerate=[i for i,t in enumerate(tt) if not any(normal(t))]
-    intersections=[]
+    normals = [normal(t) for t in tt]
+    degenerate = [i for i,n in enumerate(normals) if not any(n)]
+    boxes = [[(min(c), max(c)) for c in zip(*t)] for t in tt]
+    intersections = []
     for i,a in enumerate(tt):
-        if i in degenerate:continue
+        if not any(normals[i]):continue
         for j in range(i+1,len(tt)):
-            if j in degenerate:continue
-            b=tt[j]
-            if any(max(p[k] for p in a)<min(p[k] for p in b) or max(p[k] for p in b)<min(p[k] for p in a) for k in range(3)):continue
-            points,kind=tri_intersection(a,b)
-            shared=[vv[s] for s in set(faces[i])&set(faces[j])]
-            illegal=[p for p in points if not on_allowed(p,shared)]
-            if illegal:intersections.append(dict(pair=[i,j],kind=kind,point=[[str(x) for x in p] for p in illegal[:2]]))
+            if not any(normals[j]):continue
+            if any(hi < lo2 or hi2 < lo for (lo,hi),(lo2,hi2) in zip(boxes[i],boxes[j])):
+                continue  # touching boxes still need an exact test
+            shared = [vv[s] for s in set(faces[i]) & set(faces[j])]
+            if len(shared) == 2 and any(cross(normals[i], normals[j])):
+                # Distinct planes meet on the shared edge line. Each
+                # nondegenerate triangle meets that line only on its edge.
+                continue
+            points,kind=tri_intersection(a,tt[j],normals[i],normals[j])
+            illegal=sorted(p for p in points if not on_allowed(p,shared))
+            if illegal:
+                locations = [[str(Q(x,scale)) for x in p] for p in illegal[:2]]
+                intersections.append(dict(pair=[i,j],kind=kind,point=locations))
     o=vv[0]
-    terms=[dot(sub(t[0],o),cross(sub(t[1],o),sub(t[2],o)))/6 for t in tt]
+    divisor=6*scale**3
+    terms=[Q(dot(sub(t[0],o), cross(sub(t[1],o),sub(t[2],o))), divisor) for t in tt]
     volume=sum(terms,Q(0))
     # Independent connected components: each oriented shell must point outward.
     adjacent=defaultdict(set)
@@ -120,7 +144,21 @@ def inspect(vertices,faces):
     return dict(vertex_count=len(vv),face_count=len(tt),edge_count=len(edges),bad_edges=bad_edges,
                 bad_links=bad_links,degenerate=degenerate,intersections=intersections,
                 signed_volume=float(volume),volume_exact=str(volume),components=components,
-                bbox=[[float(min(p[k] for p in vv)),float(max(p[k] for p in vv))] for k in range(3)])
+                bbox=[[float(min(p[k] for p in vertices)),float(max(p[k] for p in vertices))] for k in range(3)])
+
+def admission_error(vertices, faces):
+    """Validate before Python can alias bool, int and float in a cache key."""
+    if not vertices or not faces:
+        return 'empty mesh'
+    if not all(isinstance(p,(tuple,list)) and len(p)==3 and
+               all(type(x) in (int,float,Q) and (type(x)!=float or math.isfinite(x)) for x in p)
+               for p in vertices):
+        return 'coordinates must be finite numeric triples'
+    if not all(isinstance(f,(tuple,list)) and len(f)==3 and
+               all(type(i)==int and 0<=i<len(vertices) for i in f) and len(set(f))==3
+               for f in faces):
+        return 'faces must contain three distinct in-range integer indices'
+
 
 def check_exact(vertices,faces):
     """Fail-closed gate for one connected shell, using exact stored numbers.
@@ -131,11 +169,8 @@ def check_exact(vertices,faces):
     classify nested shells/cavities or certify its own implementation formally.
     """
     reasons=[]
-    if not vertices or not faces:return {'valid':False,'reasons':['empty mesh']}
-    if not all(len(p)==3 and all(type(x) in (int,float,Q) and (type(x)!=float or math.isfinite(x)) for x in p) for p in vertices):
-        return {'valid':False,'reasons':['coordinates must be finite numeric triples']}
-    if not all(len(f)==3 and len(set(f))==3 and all(type(i)==int and 0<=i<len(vertices) for i in f) for f in faces):
-        return {'valid':False,'reasons':['faces must contain three distinct in-range integer indices']}
+    error = admission_error(vertices, faces)
+    if error:return {'valid':False, 'reasons':[error]}
     used={i for f in faces for i in f}
     if len(used)!=len(vertices):reasons.append('unused vertices refused')
     if len({tuple(sorted(f)) for f in faces})!=len(faces):reasons.append('duplicate triangles refused')

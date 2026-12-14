@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from . import __version__
-from .io import InputError, atomic_json, json_bytes, load_report, read_input, write_obj
+from .io import InputError, atomic_json, json_bytes, load_report, parse_report, read_input, write_obj
 
 FIXTURES = Path(__file__).resolve().parent/'fixtures'
 
@@ -182,7 +182,10 @@ def intervention(args):
     print(json.dumps({'status':result['status'],'output':str(out)}));return 0
 
 def view(args):
-    report=load_report(args.report)
+    from .artifact import capture
+    raw = capture(args.report)
+    parse_report(raw)
+    report = raw.decode('utf-8')
     target=Path(args.out)
     if target.exists() or target.is_symlink():raise InputError('--out must be a new HTML file')
     root=Path(__file__).resolve().parent/'web'
@@ -219,7 +222,11 @@ def main(argv=None):
         if args.command=='view':return view(args)
         if args.command=='verify':
             from .verify import verify
-            print(json.dumps(verify(args.report)));return 0
+            from .artifact import capture, hash_bytes
+            raw = capture(args.report)
+            result = verify(args.report, report=parse_report(raw))
+            print(json.dumps(dict(result, report_sha256=hash_bytes(raw))))
+            return 0
         return run(args)
     except (InputError,OSError,ValueError,KeyError,TypeError,IndexError) as error:
         print(f'Solidrift refused: {error}',file=sys.stderr);return 2

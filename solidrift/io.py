@@ -134,8 +134,21 @@ def parse_report(data):
         raise InputError('report exceeds 10 MiB limit')
     def reject(value):
         raise InputError(f'non-finite JSON number {value}')
-    result = json.loads(data, parse_constant=reject)
-    if not isinstance(result, dict) or result.get('schema_version') != 1:
+    def number(text):
+        value = float(text)
+        if not math.isfinite(value):
+            reject(text)
+        return value
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise InputError('duplicate report field')
+        return result
+    try:
+        result = json.loads(data, parse_constant=reject, parse_float=number, object_pairs_hook=unique)
+    except (json.JSONDecodeError, UnicodeError, RecursionError) as error:
+        raise InputError('invalid report JSON') from error
+    if not isinstance(result, dict) or type(result.get('schema_version')) is not int or result['schema_version'] != 1:
         raise InputError('unsupported report schema')
     return result
 
