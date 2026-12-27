@@ -23,7 +23,7 @@ def f32(x):
         raise InputError('coordinates must remain finite in binary32')
     return y
 
-def parse_obj(data, name='operand.obj'):
+def parse_obj(data, name='operand.obj', *, binary64=False):
     if len(data) > MAX_INPUT_BYTES:
         raise InputError('OBJ exceeds 1 MiB input limit')
     try:
@@ -93,6 +93,11 @@ def parse_obj(data, name='operand.obj'):
             raise InputError(f'line {number}: {error}') from None
     if not vertices or not faces:
         raise InputError('OBJ must contain vertices and triangle faces')
+    if binary64:
+        return {'name': name, 'vertices': vertices, 'faces': faces}, {
+            'interpretation': 'decimal text -> binary64',
+            'vertex_and_triangle_order_preserved': True,
+        }
     converted = [[f32(x) for x in p] for p in vertices]
     deltas = [abs(x-y) for p,q in zip(vertices, converted) for x,y in zip(p,q)]
     return {'name': name, 'vertices': converted, 'faces': faces}, {
