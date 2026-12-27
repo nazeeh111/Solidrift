@@ -71,6 +71,7 @@ jobs:
         run: |
           python -I -m solidrift.regression blender --out native-case
           python -I -m solidrift.regression blender --replay native-case/trace.json
+          python -I tests/check_export.py native-case
       - name: Preserve the Blender regression and its native replay data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
