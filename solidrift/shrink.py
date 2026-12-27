@@ -9,6 +9,8 @@ import hashlib
 import json
 import time
 
+from .subsets import hull, mixed
+
 from .gate import check_exact
 
 
@@ -125,8 +127,28 @@ def proposals(state, signature):
             yield [edge]
 
 
+def with_subsets(state, signature):
+    for side, mesh in enumerate(state):
+        for indices in mixed(mesh):
+            yield {'side': side, 'hull': indices}
+    yield from proposals(state, signature)
+
+
+def transform(state, edits):
+    if isinstance(edits, dict):
+        side = edits.get('side')
+        if (set(edits) != {'side', 'hull'} or type(side) is not int
+                or not 0 <= side < len(state)):
+            return None
+        mesh = hull(state[side], edits['hull'])
+        if mesh is None:
+            return None
+        return state[:side] + (mesh,) + state[side+1:]
+    return contract(state, edits)
+
+
 def evaluate(state, edits, oracle):
-    trial = contract(state, edits)
+    trial = transform(state, edits)
     if trial is None or not all(m.valid() for m in trial):
         return 'invalid', None
     return ('retained' if oracle(trial) else 'changed'), trial
@@ -167,14 +189,15 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
             counts[status] += 1
             if status == 'retained':
                 state = trial
-                steps.append(dict(trial=trials, edits=[list(e) for e in edits],
+                record = edits if isinstance(edits, dict) else [list(e) for e in edits]
+                steps.append(dict(trial=trials, edits=record,
                                   faces=size(state), sha256=digest(state)))
                 break
         else:
             break
         if stop == 'budget':
             break
-    return state, dict(schema_version=1, criterion='single-directed-endpoint-v1',
+    return state, dict(schema_version=1, allow_hulls=generate is with_subsets, criterion='single-directed-endpoint-v1',
                        source=digest(start), signature=signature, budget=budget,
                        trials=trials, counts=dict(counts), steps=steps, stop=stop,
                        witness=[m.data() for m in state])
@@ -182,12 +205,23 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
 
 def replay(start, report, signature, oracle):
     """Recheck geometry and execute native code at every retained state."""
+    if (type(report.get('budget')) is not int or type(report.get('trials')) is not int
+            or not 0 <= report['trials'] <= report['budget']
+            or type(report.get('allow_hulls', False)) is not bool
+            or not isinstance(report.get('steps'), list)):
+        raise ValueError('invalid replay metadata')
     if (report.get('criterion') != 'single-directed-endpoint-v1' or
             report['signature'] != signature or report['source'] != digest(start) or
             not all(m.valid() for m in start) or not oracle(start)):
         raise ValueError('source or signature mismatch')
     state = start
+    previous = 0
     for step in report['steps']:
+        if type(step['trial']) is not int or not previous < step['trial'] <= report['trials'] <= report['budget']:
+            raise ValueError('invalid trial ordinal')
+        previous = step['trial']
+        if isinstance(step['edits'], dict) and not report.get('allow_hulls', False):
+            raise ValueError('hull replacement not enabled')
         status, state = evaluate(state, step['edits'], oracle)
         if status != 'retained' or digest(state) != step['sha256'] or size(state) != step['faces']:
             raise ValueError('invalid step or failure drift')

@@ -77,3 +77,32 @@ jobs:
         with:
           name: native-case
           path: native-case/
+      - name: Check the archived witness in a new process
+        run: |
+          python -I -m solidrift.regression blender --replay examples/omission/trace.json
+          python -I tests/check_export.py examples/omission
+  manifold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Reproduce and independently check the historical regression
+        run: |
+          git init "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" fetch --depth=1 https://github.com/elalish/manifold.git 31afd71d17c7a94cfaeada83f657d7b42628ead6 969b1417afdee87dbc6147cf676bc04799418ec2
+          git -C "$RUNNER_TEMP/upstream" worktree add --detach "$RUNNER_TEMP/before" 31afd71d17c7a94cfaeada83f657d7b42628ead6
+          git -C "$RUNNER_TEMP/upstream" worktree add --detach "$RUNNER_TEMP/after" 969b1417afdee87dbc6147cf676bc04799418ec2
+          tools/native/build.sh "$RUNNER_TEMP/before" old
+          tools/native/build.sh "$RUNNER_TEMP/after" fixed
+          python3 -m solidrift.regression manifold --engine old/ingest --out reduced
+          python3 -m solidrift.regression manifold --engine old/ingest --replay examples/diagonal/trace.json
+          python3 tools/check_diagonal.py old/ingest fixed/ingest
+          for pair in "before old 1" "after fixed 0"; do
+            set -- $pair
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" reduced/regression.cpp "$2/libmanifold.a" -o test-load
+            result=0
+            ./test-load || result=$?
+            test "$result" = "$3"
+          done

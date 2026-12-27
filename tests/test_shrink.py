@@ -57,3 +57,36 @@ class Contract(unittest.TestCase):
         meshes = [*state, Mesh.read(outputs['FLOAT']), Mesh.read(outputs['MANIFOLD'])]
         self.assertEqual([membership(m, sig['probe']) for m in meshes], [0, 1, 0, 1])
         self.assertIsNone(membership(state[0], state[0].vertices[0]))
+
+    def test_subsets_require_permission_and_replay(self):
+        from solidrift.shrink import with_subsets, transform
+        start = (canopy(1),)
+        self.assertIsNone(transform(start, {'side': 0, 'hull': [0, 1, 2, 2]}))
+        self.assertIsNone(transform(start, {'side': 1, 'hull': [0, 1, 2, 3]}))
+        end, trace = search(start, {}, lambda _: True, generate=with_subsets)
+        self.assertIsInstance(trace['steps'][0]['edits'], dict)
+        self.assertEqual(size(end), 4)
+        trace['audit'] = audit(end, lambda _: True)
+        self.assertTrue(replay(start, trace, {}, lambda _: True)['minimal'])
+        trace['allow_hulls'] = False
+        with self.assertRaises(ValueError):
+            replay(start, trace, {}, lambda _: True)
+
+    def test_early_budget_is_not_minimality(self):
+        state = (canopy(2),)
+        end, trace = search(state, {}, lambda _: True, budget=1)
+        self.assertEqual(trace['stop'], 'budget')
+        self.assertFalse(audit(end, lambda _: True)['minimal'])
+
+    def test_recorded_omission_path(self):
+        from solidrift.shrink import digest
+        path = Path(__file__).resolve().parents[1] / 'examples/omission/trace.json'
+        trace = json.loads(path.read_bytes())
+        state, sig = blender_case()
+        self.assertEqual(trace['signature'], sig)
+        self.assertEqual(trace['source'], digest(state))
+        for step in trace['steps']:
+            state = contract(state, step['edits'])
+            self.assertEqual(digest(state), step['sha256'])
+            self.assertEqual([membership(m, sig['probe']) for m in state], [0, 1])
+        self.assertEqual([m.data() for m in state], trace['witness'])
