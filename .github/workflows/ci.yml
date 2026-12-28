@@ -81,6 +81,7 @@ jobs:
         run: |
           python -I -m solidrift.regression blender --replay examples/omission/trace.json
           python -I tests/check_export.py examples/omission
+          python -I tools/check_blender.py
   manifold:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

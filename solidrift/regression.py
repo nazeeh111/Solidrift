@@ -43,53 +43,13 @@ int main() {{
 
 
 def blender_script(state, signature):
-    # No package import or data file is needed in the exported script.
-    return f"""# Run in a fresh Blender process with --background --factory-startup --python-exit-code 1.
-# Derived from Manifold Offset3/4 when using the demo. Retain the fixture license.
-import bpy
-import bmesh
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
-
-operands = {[m.data() for m in state]!r}
-point = Vector({signature['probe']!r})
-objects = []
-for data in operands:
-    mesh = bpy.data.meshes.new("operand")
-    mesh.from_pydata(data["vertices"], [], data["faces"])
-    mesh.update()
-    obj = bpy.data.objects.new("operand", mesh)
-    bpy.context.collection.objects.link(obj)
-    objects.append(obj)
-
-
-def measure(mesh):
-    bm = bmesh.new()
-    try:
-        bm.from_mesh(mesh)
-        bmesh.ops.triangulate(bm, faces=list(bm.faces))
-        near = BVHTree.FromBMesh(bm).find_nearest(point)
-        if near[0] is None:
-            raise RuntimeError("empty surface")
-        return bm.calc_volume(signed=True), (point - near[0]).dot(near[1])
-    finally:
-        bm.free()
-
-
-(a, da), (b, db) = [measure(obj.data) for obj in objects]
-if not (0 < a and b >= 1.1 * a and da > 0 > db):
-    raise RuntimeError("input control failed")
-mod = objects[0].modifiers.new("union", "BOOLEAN")
-mod.object, mod.operation, mod.solver = objects[1], "UNION", "FLOAT"
-bpy.context.view_layer.update()
-result = objects[0].evaluated_get(bpy.context.evaluated_depsgraph_get())
-v, d = measure(result.data)
-print(bpy.app.version_string, bpy.app.build_hash, a, b, v, d)
-if 0 < v < .9*b and abs(v-a) <= 1e-5*b and d > 0:
-    raise AssertionError("FLOAT dropped the second operand at the probe")
-if v < b*(1-1e-5) or d >= 0:
-    raise RuntimeError("unexpected union result")
-"""
+    # Keep the package-free test body identical to the independent checker.
+    body = Path(__file__).with_name('standalone.py').read_text(encoding='utf-8')
+    data = tuple((m.vertices, m.faces) for m in state)
+    return ("# blender --background --factory-startup --python-exit-code 1 --python regression.py\n"
+            "# Keep the supplied license with derived geometry.\n" + body +
+            f"\n\noperands = {data!r}\npoint = {signature['probe']!r}\n"
+            "\nif __name__ == '__main__':\n    check(operands, point)\n")
 
 
 def configure(args):
