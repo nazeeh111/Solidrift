@@ -1,0 +1,53 @@
+{
+  "build": "Blender 5.2.1 LTS 9e2066aef7ef",
+  "source": "https://github.com/nazeeh111/Solidrift/actions/runs/52299677363/job/161743157255",
+  "fields": [
+    "signed_integral",
+    "probe_parity",
+    "single_shell_guard"
+  ],
+  "observations": [
+    {
+      "step": 0,
+      "transverse": 27,
+      "solvers": {
+        "FLOAT": [
+          10803.472225210133,
+          0,
+          false
+        ],
+        "EXACT": [
+          24655.8311763663,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          24655.831195052317,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "transverse": 6,
+      "solvers": {
+        "FLOAT": [
+          82.51699479241849,
+          0,
+          false
+        ],
+        "EXACT": [
+          186.06271983531505,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          186.06272930701135,
+          1,
+          true
+        ]
+      }
+    }
+  ]
+}

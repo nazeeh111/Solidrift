@@ -107,6 +107,7 @@ jobs:
           python -I examples/omission/scene.py -- save native-case/minimum/omission.blend "$case"
           python -I examples/omission/scene.py -- verify native-case/minimum/omission.blend "$case"
           python -I tools/compare_blender.py "$case"
+          python -I "$case/extent.py"
       - name: Preserve the Blender regression and its native replay data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -238,6 +239,7 @@ jobs:
           python -I tools/cross_version.py
           python -I tools/cross_version.py examples/omission/compact
           python -I tools/cross_version.py examples/omission/minimum
+          python -I examples/omission/minimum/extent.py
   reflection:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -256,6 +258,7 @@ jobs:
             ./"$tree"/mirror --original
           done
           old/mirror --primitive sphere32 > sphere.obj
+          python3 -m solidrift reduce mirror examples/mirror/input.obj --engine old/mirror --control new/mirror --allow-hulls --pairs --replay examples/mirror/trace.json
           python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --budget 48 --pairs --out smaller
           python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --pairs --replay smaller/trace.json
           for tree in old new; do
@@ -265,6 +268,10 @@ jobs:
             result=0
             ./test-mirror || result=$?
             echo "$tree mirror exit $result"
+            test "$result" = "$expected"
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" examples/mirror/regression.cpp "$tree/libmanifold.a" -o test-stored
+            result=0
+            ./test-stored || result=$?
             test "$result" = "$expected"
           done
       - name: Exercise the held-out geometry panel on Linux

@@ -1,0 +1,52 @@
+{
+  "job": "https://github.com/nazeeh111/Solidrift/actions/runs/52286404123/job/161698865116",
+  "n": 8,
+  "precision": 3,
+  "methods": {
+    "batch-qem": {
+      "mean_remaining": 16.881,
+      "final_faces": 82,
+      "mean_trial": 11.38
+    },
+    "cdd": {
+      "mean_remaining": 24.141,
+      "final_faces": 86,
+      "mean_trial": 22.75
+    },
+    "ddmin": {
+      "mean_remaining": 20.43,
+      "final_faces": 98,
+      "mean_trial": 11.88
+    },
+    "guided": {
+      "mean_remaining": 18.851,
+      "final_faces": 96,
+      "mean_trial": 11
+    },
+    "meshoptimizer": {
+      "mean_remaining": 10.399,
+      "final_faces": 32,
+      "mean_trial": 1.62
+    },
+    "mixed": {
+      "mean_remaining": 9.928,
+      "final_faces": 32,
+      "mean_trial": 1.25
+    },
+    "qem": {
+      "mean_remaining": 48.725,
+      "final_faces": 554,
+      "mean_trial": 30.25
+    },
+    "random-hull": {
+      "mean_remaining": 12.634,
+      "final_faces": 32,
+      "mean_trial": 2.62
+    },
+    "spread": {
+      "mean_remaining": 9.928,
+      "final_faces": 32,
+      "mean_trial": 1.25
+    }
+  }
+}

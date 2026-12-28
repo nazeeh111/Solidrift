@@ -126,6 +126,9 @@ def main(directory, before, fixed):
 
     result = census(state, predicate)
     print('full batch audit', json.dumps(result, sort_keys=True), flush=True)
+    path = Path(__file__).resolve().parents[1]/'examples/issue1744/batches.json'
+    if json.loads(json.dumps(result)) != json.loads(path.read_bytes()):
+        raise ValueError('different endpoint audit')
 
 
 if __name__ == '__main__':
