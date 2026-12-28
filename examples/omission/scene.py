@@ -85,13 +85,14 @@ def verify(test):
     print('scene checked', bpy.app.version_string, bpy.app.build_hash, x, y, v)
 
 
-def main(action, path):
+def main(action, path, directory=None):
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('use factory startup in background mode')
     path = Path(path).absolute()
     if path.is_symlink():
         raise ValueError('use a regular .blend file')
-    test = runpy.run_path(str(Path(__file__).with_name('regression.py')))
+    folder = Path(directory) if directory else Path(__file__).parent
+    test = runpy.run_path(str(folder/'regression.py'))
     if action == 'save':
         if path.suffix != '.blend' or path.exists():
             raise ValueError('use a new .blend path')

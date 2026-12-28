@@ -2,13 +2,14 @@
 import json
 from pathlib import Path
 import runpy
+import sys
 
 import bpy
 
 from solidrift.defects import blender_case
 from solidrift.shrink import contract, digest
 
-root = Path(__file__).resolve().parents[1]/'examples/omission'
+root = Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'examples/omission'
 test = runpy.run_path(str(root/'regression.py'))
 trace = json.loads((root/'trace.json').read_bytes())
 state, signature = blender_case()

@@ -1,4 +1,4 @@
-"""Reconstruct the two 32-face test operands using only Python's standard library."""
+"""Reconstruct the test operands using only Python's standard library."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -30,8 +30,8 @@ def build(raw, side, recipe):
     return geometry, ('\n'.join(out)+'\n').encode('ascii')
 
 
-def main(a, b, folder):
-    plan = json.loads(Path(__file__).with_name('recipe.json').read_bytes())
+def main(a, b, folder, compact=False):
+    plan = json.loads(Path(__file__).with_name('compact.json' if compact else 'recipe.json').read_bytes())
     pair = [build(Path(f).read_bytes(), i, plan) for i, f in enumerate((a, b))]
     data = json.dumps([x[0] for x in pair], separators=(',', ':'), allow_nan=False)
     identity = sha256(data.encode('ascii')).hexdigest()
@@ -45,6 +45,10 @@ def main(a, b, folder):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
-        raise SystemExit('usage: python3 rebuild.py a.txt b.txt NEW_DIRECTORY')
-    main(*sys.argv[1:])
+    args = sys.argv[1:]
+    compact = args[:1] == ['--compact']
+    if compact:
+        args = args[1:]
+    if len(args) != 3:
+        raise SystemExit('usage: python3 rebuild.py [--compact] a.txt b.txt NEW_DIRECTORY')
+    main(*args, compact=compact)

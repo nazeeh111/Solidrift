@@ -91,8 +91,17 @@ jobs:
         run: |
           benchmarks/meshopt.sh "$RUNNER_TEMP/meshoptimizer"
           python -m benchmarks.development --verify omission "$RUNNER_TEMP/meshoptimizer/meshopt"
-      - name: Explore alternate contraction orders without changing the predicate
-        run: python -u -m tools.explore omission
+      - name: Replay and test the ten-face alternative independently
+        run: |
+          case=examples/omission/compact
+          python -I -m solidrift.regression blender --pairs --replay "$case/trace.json"
+          python -I tests/check_export.py "$case"
+          python -I tools/check_blender.py "$case"
+          python -I examples/omission/scene.py -- save native-case/compact.blend "$case"
+          python -I examples/omission/scene.py -- verify native-case/compact.blend "$case"
+          python -I tools/compare_blender.py "$case"
+      - name: Test the remaining size bound for the fixed probe
+        run: python -u -m tools.tetra_probe
       - name: Compare native solver behavior at the fixed point on every accepted state
         run: python -I tools/compare_blender.py
   manifold:
@@ -151,13 +160,24 @@ jobs:
           python3 -u -m tools.reduce1744 "$a" "$b" old/roundtrip fixed/roundtrip
           benchmarks/meshopt.sh "$RUNNER_TEMP/meshoptimizer"
           python3 -m benchmarks.development --verify issue1744 "$RUNNER_TEMP/meshoptimizer/meshopt" "$a" "$b" old/roundtrip fixed/roundtrip
-          python3 -u -m tools.explore issue1744 "$a" "$b" old/roundtrip fixed/roundtrip
+          python3 examples/issue1744/rebuild.py --compact "$a" "$b" small
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --pairs --replay examples/issue1744/compact.json --out compact
+          cmp small/A.obj compact/A.obj
+          cmp small/B.obj compact/B.obj
+          python3 -I tools/check_witness.py --compact small old/roundtrip fixed/roundtrip
           for pair in "before old 1" "after fixed 0"; do
             set -- $pair
             for source in extracted/regression.cpp examples/issue1744/regression.cpp; do
               c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" "$source" "$2/libmanifold.a" -o test-roundtrip
               result=0
               ./test-roundtrip independent/A.obj independent/B.obj || result=$?
+              test "$result" = "$3"
+            done
+            for source in compact/regression.cpp examples/issue1744/regression.cpp; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" "$source" "$2/libmanifold.a" -o test-small
+              result=0
+              ./test-small small/A.obj small/B.obj || result=$?
               test "$result" = "$3"
             done
           done
@@ -205,6 +225,7 @@ jobs:
           python -m pip install --only-binary=:all: 'bpy==5.3.1'
           python -m pip install --no-deps .
           python -I tools/cross_version.py
+          python -I tools/cross_version.py examples/omission/compact
   reflection:
     runs-on: ubuntu-24.04
     timeout-minutes: 35

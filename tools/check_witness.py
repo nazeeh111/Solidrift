@@ -156,11 +156,12 @@ def double_neighbors(pair):
             yield (first, second), tuple(candidate)
 
 
-def verify(pair, predicate, expected, case):
+def verify(pair, predicate, expected, case, paired=None):
     if not all(map(certificate, pair)) or not predicate(pair):
         raise ValueError('failed independent initial check')
     path = Path(__file__).resolve().parents[1]/'examples/pair-audits.json'
-    paired = json.loads(path.read_bytes())[case]
+    if paired is None:
+        paired = json.loads(path.read_bytes())[case]
     for generator, target in ((neighbors, expected), (double_neighbors, paired)):
         counts = Counter()
         for edge, candidate in generator(pair):
@@ -205,9 +206,10 @@ def fingerprint(row):
     return hashlib.sha256(json.dumps(triangle[k:]+triangle[:k], separators=(',', ':')).encode()).hexdigest()
 
 
-def check_roundtrip(directory, affected, fixed):
+def check_roundtrip(directory, affected, fixed, *, compact=False):
     root = Path(__file__).resolve().parents[1]
-    witness = json.loads((root/'examples/issue1744/recipe.json').read_text())
+    filename = 'compact.json' if compact else 'recipe.json'
+    witness = json.loads((root/'examples/issue1744'/filename).read_text())
     sig = witness['signature']
     pair, hints = [], []
     for name in ('A.obj', 'B.obj'):
@@ -216,6 +218,11 @@ def check_roundtrip(directory, affected, fixed):
         v = tuple(tuple(map(float, line.split()[1:])) for line in rows if line.startswith('v '))
         f = tuple(tuple(int(i)-1 for i in line.split()[1:]) for line in rows if line.startswith('f '))
         pair.append((v, f))
+
+    encoded_pair = json.dumps([dict(vertices=v, faces=f) for v, f in pair],
+                              separators=(',', ':'), allow_nan=False)
+    if hashlib.sha256(encoded_pair.encode()).hexdigest() != witness['witness_sha256']:
+        raise ValueError('wrong final geometry')
 
     def reproduces(meshes):
         buf = b''.join(encoded(m, h) for m, h in zip(meshes, hints))
@@ -237,8 +244,10 @@ def check_roundtrip(directory, affected, fixed):
         return (u[2] == v[2] == c[2] and math.isclose(u[3], c[3], rel_tol=1e-8)
                 and math.isclose(u[3], v[3], rel_tol=1e-10))
 
-    verify(tuple(pair), reproduces, witness['audit']['checked'], 'issue1744')
+    verify(tuple(pair), reproduces, witness['audit']['checked'], 'issue1744',
+           witness['audit'].get('pairs'))
 
 
 if __name__ == '__main__':
-    check_roundtrip(*sys.argv[1:])
+    compact = sys.argv[1:2] == ['--compact']
+    check_roundtrip(*sys.argv[2 if compact else 1:], compact=compact)

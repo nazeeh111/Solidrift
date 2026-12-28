@@ -1,0 +1,779 @@
+{
+  "schema_version": 1,
+  "allow_hulls": false,
+  "criterion": "one-or-two-disjoint-directed-endpoints-v1",
+  "source": "3329ca32c60c24d4ce822874e109a59c152d66889c2ecc4a1cd4dfe3fb44a737",
+  "signature": {
+    "family": "float-union-omission-v1",
+    "probe": [
+      0,
+      40,
+      10
+    ]
+  },
+  "budget": 30000,
+  "trials": 4598,
+  "stop": "finished",
+  "exploration": {
+    "selected": "counter",
+    "attempts": [
+      {
+        "order": "counter",
+        "trials": 384,
+        "faces": 10,
+        "final": "d839b1d458efd07a5af4ba9582475e3ccd4098c453088f1da013c88faa538d87"
+      },
+      {
+        "order": "quadrics",
+        "trials": 236,
+        "faces": 18,
+        "final": "87559150ef516371abdb57f90263ed8b888de2a068fdb870e18add4e8aef31ff"
+      },
+      {
+        "order": "counter-quadrics",
+        "trials": 261,
+        "faces": 12,
+        "final": "1f58865ce267e26e8f5813b714e20dbd1968d4a303e3929c7297a543734aca8b"
+      },
+      {
+        "order": "guided",
+        "trials": 368,
+        "faces": 16,
+        "final": "7c5827d8180aae5fb04e6d51a43d7e0c4cbb4cb5315e20fd73013888e28bab31"
+      },
+      {
+        "order": "variation-0",
+        "trials": 326,
+        "faces": 10,
+        "final": "283fd329917d90b18d3e7579e90f8946a195ccd01667862204ac63354311a0e7"
+      },
+      {
+        "order": "variation-1",
+        "trials": 263,
+        "faces": 16,
+        "final": "7a68ac9c55fc14d9da796fcb80ffcb07524675151568c8e954d4a2c1a7233838"
+      },
+      {
+        "order": "variation-2",
+        "trials": 161,
+        "faces": 12,
+        "final": "2f79e2cbe5549be02caefa83c7abe60df39e04e2e2e0a00ff94854239aa7a9a8"
+      },
+      {
+        "order": "variation-3",
+        "trials": 321,
+        "faces": 10,
+        "final": "7745f9c9cb6dcc5c078bf4ed1fca0c0360590c0232533a64ca3bb11edb641f40"
+      },
+      {
+        "order": "variation-4",
+        "trials": 293,
+        "faces": 14,
+        "final": "9ac601ea033511e7b2a1a76a7c6a50ee3fe41d276b3f9830dd51012b61f8ebc3"
+      },
+      {
+        "order": "variation-5",
+        "trials": 194,
+        "faces": 16,
+        "final": "ad71a5e25c6aab954837c21b93e773ce7b73e7f12dc9ee03aa5a94a8cc0caff6"
+      },
+      {
+        "order": "variation-6",
+        "trials": 335,
+        "faces": 12,
+        "final": "436194727dff51a0ada52e0c4dbd91831848af68638ef077b594122828c58b78"
+      },
+      {
+        "order": "variation-7",
+        "trials": 223,
+        "faces": 10,
+        "final": "203cfa5304e6ae5fbc382971f0ce192b42225cad2405e14f08e19052a05bf8e9"
+      },
+      {
+        "order": "variation-8",
+        "trials": 179,
+        "faces": 14,
+        "final": "c737682467ace6e46cddf4eb090365acf59b8434a0ff8c6bb6e618737c629d8f"
+      },
+      {
+        "order": "variation-9",
+        "trials": 298,
+        "faces": 16,
+        "final": "427732b0d6f5a117f170bbe22d7a453fdaa595f74fc8af443c36ca99b575dcd7"
+      },
+      {
+        "order": "variation-10",
+        "trials": 220,
+        "faces": 12,
+        "final": "53d9de88bcb1fb50aeb204af86bc2a0e5360bdc6e24ca62c5ad629f439b6bc0f"
+      },
+      {
+        "order": "variation-11",
+        "trials": 226,
+        "faces": 14,
+        "final": "a91dfc637178ae7155cea297a5aefa2c1b9733eea82b0308e7c2f0dad00d19f7"
+      },
+      {
+        "order": "finish-pairs",
+        "trials": 310,
+        "faces": 10,
+        "final": "d839b1d458efd07a5af4ba9582475e3ccd4098c453088f1da013c88faa538d87"
+      }
+    ],
+    "totals": {
+      "retained": 404,
+      "changed": 2274,
+      "invalid": 1920
+    }
+  },
+  "audit": {
+    "minimal": true,
+    "checked": {
+      "invalid": 18,
+      "changed": 12
+    },
+    "pairs": {
+      "invalid": 276
+    }
+  },
+  "steps": [
+    {
+      "trial": 1,
+      "edits": [
+        [
+          1,
+          18,
+          19
+        ],
+        [
+          1,
+          38,
+          39
+        ],
+        [
+          1,
+          14,
+          15
+        ],
+        [
+          1,
+          34,
+          37
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          4,
+          6
+        ],
+        [
+          0,
+          7,
+          8
+        ],
+        [
+          0,
+          15,
+          17
+        ],
+        [
+          0,
+          19,
+          21
+        ]
+      ],
+      "faces": 114,
+      "sha256": "57b9e6cfd5633532559914d7616c301335c4e51e33f24f98071ba1ffcdab2da9"
+    },
+    {
+      "trial": 6,
+      "edits": [
+        [
+          1,
+          28,
+          32
+        ],
+        [
+          0,
+          10,
+          11
+        ],
+        [
+          0,
+          23,
+          24
+        ],
+        [
+          0,
+          7,
+          8
+        ],
+        [
+          0,
+          20,
+          22
+        ],
+        [
+          0,
+          2,
+          3
+        ]
+      ],
+      "faces": 102,
+      "sha256": "ace9994ea6880dde8863171646e138acbf086659f6df170496cfaa0a9f272a8a"
+    },
+    {
+      "trial": 9,
+      "edits": [
+        [
+          1,
+          12,
+          29
+        ],
+        [
+          0,
+          0,
+          9
+        ]
+      ],
+      "faces": 98,
+      "sha256": "f93998cfd8171e98027dfcba8017eb8f7239746e08e494d10be7ef352520b0e0"
+    },
+    {
+      "trial": 11,
+      "edits": [
+        [
+          1,
+          10,
+          14
+        ],
+        [
+          1,
+          17,
+          19
+        ],
+        [
+          1,
+          22,
+          24
+        ]
+      ],
+      "faces": 92,
+      "sha256": "75a56fead492d57ae0b4b19e92188fd6c2199216e9bbdbb71e7af147d2595e06"
+    },
+    {
+      "trial": 13,
+      "edits": [
+        [
+          1,
+          4,
+          6
+        ],
+        [
+          1,
+          16,
+          18
+        ],
+        [
+          1,
+          19,
+          20
+        ]
+      ],
+      "faces": 86,
+      "sha256": "14f952d82079199e70c433b4cb2412d694ec3fb9e3663f863af68821e3f373a7"
+    },
+    {
+      "trial": 15,
+      "edits": [
+        [
+          1,
+          21,
+          23
+        ],
+        [
+          0,
+          4,
+          6
+        ],
+        [
+          1,
+          13,
+          25
+        ]
+      ],
+      "faces": 80,
+      "sha256": "108df40ae12c6f4b9d6461a153d76ffd71438ed8b938aa564e3e47ddb5c6503b"
+    },
+    {
+      "trial": 17,
+      "edits": [
+        [
+          1,
+          4,
+          6
+        ],
+        [
+          0,
+          9,
+          10
+        ]
+      ],
+      "faces": 76,
+      "sha256": "6a4b5deb585864f47177b331d7b0a40788fd4b41907eb447c1f38092c85a0c2a"
+    },
+    {
+      "trial": 20,
+      "edits": [
+        [
+          1,
+          8,
+          9
+        ]
+      ],
+      "faces": 74,
+      "sha256": "e72274d77ccda1f9747c70217727e52e174e1e6954c7c2e4decd7ee6c23efd17"
+    },
+    {
+      "trial": 21,
+      "edits": [
+        [
+          0,
+          11,
+          12
+        ]
+      ],
+      "faces": 72,
+      "sha256": "a6e179dcee52077c853d86a51623c6563d6217b1ebda15c8de86bb00825353ad"
+    },
+    {
+      "trial": 23,
+      "edits": [
+        [
+          0,
+          12,
+          13
+        ]
+      ],
+      "faces": 70,
+      "sha256": "67612d2994a0bc4531a827849f3c119069aa5e30889c593e1dffb95be61c1d43"
+    },
+    {
+      "trial": 25,
+      "edits": [
+        [
+          1,
+          6,
+          7
+        ]
+      ],
+      "faces": 68,
+      "sha256": "fec4864315015ec526c74cba4a54fe79f2af3c035f45e4b9899ca64ac07db10b"
+    },
+    {
+      "trial": 35,
+      "edits": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          8,
+          9
+        ],
+        [
+          1,
+          4,
+          5
+        ]
+      ],
+      "faces": 62,
+      "sha256": "a9aad11f7416f67dc71aed669c6a718852a0e3c8755bbdf1a71f34e632b50f5a"
+    },
+    {
+      "trial": 37,
+      "edits": [
+        [
+          0,
+          1,
+          5
+        ],
+        [
+          1,
+          5,
+          6
+        ]
+      ],
+      "faces": 58,
+      "sha256": "5984b5b4145dc32b3c04dc5ef2e7f9915b10242016f1889b3f13fcfb3c2b10b0"
+    },
+    {
+      "trial": 39,
+      "edits": [
+        [
+          1,
+          17,
+          18
+        ],
+        [
+          1,
+          19,
+          20
+        ]
+      ],
+      "faces": 54,
+      "sha256": "b4e833558563fa83813d7d1ac8b5f02ea38a876755add55bedb812517faa5649"
+    },
+    {
+      "trial": 42,
+      "edits": [
+        [
+          1,
+          10,
+          14
+        ],
+        [
+          1,
+          11,
+          12
+        ]
+      ],
+      "faces": 50,
+      "sha256": "c97fd7733ae03c81525282aa29ff13daacaacaf145777b78b735b532845da73f"
+    },
+    {
+      "trial": 45,
+      "edits": [
+        [
+          1,
+          6,
+          8
+        ]
+      ],
+      "faces": 48,
+      "sha256": "22ce32bd8bce8d5a728d80ef8c91d20b49b8436ac1bd85c316932ed05a500960"
+    },
+    {
+      "trial": 47,
+      "edits": [
+        [
+          0,
+          5,
+          8
+        ]
+      ],
+      "faces": 46,
+      "sha256": "3ca72d4b39404ea90de5acf20fff427ee127ae91504068ae430c58c0b9d8d73f"
+    },
+    {
+      "trial": 48,
+      "edits": [
+        [
+          0,
+          2,
+          3
+        ]
+      ],
+      "faces": 44,
+      "sha256": "d16f8435e32c16e874a84e89e8912bd31c413e75883a12a93d591c22b501436e"
+    },
+    {
+      "trial": 50,
+      "edits": [
+        [
+          1,
+          12,
+          13
+        ]
+      ],
+      "faces": 42,
+      "sha256": "0853e69d946b070d125a6286e9b8429fbbe368f62993b68e51f8f04439b5e49a"
+    },
+    {
+      "trial": 61,
+      "edits": [
+        [
+          1,
+          13,
+          14
+        ],
+        [
+          1,
+          6,
+          7
+        ]
+      ],
+      "faces": 38,
+      "sha256": "58165853a2e9fe41d6d45f14a39c7143bc1707649f461f5a64a95015985dbaac"
+    },
+    {
+      "trial": 70,
+      "edits": [
+        [
+          0,
+          6,
+          7
+        ]
+      ],
+      "faces": 36,
+      "sha256": "4cd1f7eb5588db1ab22f4ec27599445498aace46dbbbd7adf0de2aefbf92079d"
+    },
+    {
+      "trial": 73,
+      "edits": [
+        [
+          1,
+          8,
+          10
+        ]
+      ],
+      "faces": 34,
+      "sha256": "ed115248c86e545f2767973077f1f384f0c5868aa2a64cad5c3fcb23a5a06807"
+    },
+    {
+      "trial": 94,
+      "edits": [
+        [
+          1,
+          10,
+          11
+        ]
+      ],
+      "faces": 32,
+      "sha256": "b02e0c3f7c418cdf6a850a8a55c3b91b97bfa3c772c9af31e946a2331de5dbe6"
+    },
+    {
+      "trial": 140,
+      "edits": [
+        [
+          1,
+          9,
+          7
+        ]
+      ],
+      "faces": 30,
+      "sha256": "aa8262e06b1364e3e14ad785901ea5917dee3cc9b1c925182abed08ca55db485"
+    },
+    {
+      "trial": 166,
+      "edits": [
+        [
+          1,
+          3,
+          1
+        ]
+      ],
+      "faces": 28,
+      "sha256": "a057f093758fb5718ea29ba440a2487d720c9b2680893cb3ca1a0fd505da7566"
+    },
+    {
+      "trial": 200,
+      "edits": [
+        [
+          0,
+          8,
+          7
+        ]
+      ],
+      "faces": 26,
+      "sha256": "336a8e97363cd21fdb4a10ad0cb799b6a2213ef393ef07dc8e5883e06b27b0f9"
+    },
+    {
+      "trial": 205,
+      "edits": [
+        [
+          1,
+          4,
+          5
+        ],
+        [
+          0,
+          4,
+          5
+        ],
+        [
+          0,
+          6,
+          7
+        ]
+      ],
+      "faces": 20,
+      "sha256": "391abed950ad034a9a720a14a86e6e50493c95d245eee1f568e4165ce278cf17"
+    },
+    {
+      "trial": 211,
+      "edits": [
+        [
+          1,
+          5,
+          6
+        ]
+      ],
+      "faces": 18,
+      "sha256": "66337e24ccc9a376a80dee8cd51469589ff52611919fb8104ce768d42b4940a4"
+    },
+    {
+      "trial": 238,
+      "edits": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "faces": 16,
+      "sha256": "40452d5290288f4ac23a79bfdeb6d99b85a9d3f7971156426aad9c6ea01cd2c5"
+    },
+    {
+      "trial": 260,
+      "edits": [
+        [
+          1,
+          3,
+          1
+        ]
+      ],
+      "faces": 14,
+      "sha256": "4c7f268b31b5fb6adfe958ce9200d7860901ddea12df7fce709bb9b251ea2d39"
+    },
+    {
+      "trial": 314,
+      "edits": [
+        [
+          0,
+          3,
+          0
+        ]
+      ],
+      "faces": 12,
+      "sha256": "40b2f44dd9b8999f31b87cc5896971d1d368d304353bad382f4073940dc904bb"
+    },
+    {
+      "trial": 344,
+      "edits": [
+        [
+          1,
+          3,
+          2
+        ]
+      ],
+      "faces": 10,
+      "sha256": "d839b1d458efd07a5af4ba9582475e3ccd4098c453088f1da013c88faa538d87"
+    }
+  ],
+  "witness": [
+    {
+      "vertices": [
+        [
+          -32.5,
+          21.650634765625,
+          -4.330127239227295
+        ],
+        [
+          -25.0,
+          34.641014099121094,
+          -4.330127239227295
+        ],
+        [
+          -23.75,
+          32.4759521484375,
+          -2.565320471603627e-07
+        ],
+        [
+          25.0,
+          34.641014099121094,
+          -4.330127239227295
+        ]
+      ],
+      "faces": [
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          3,
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "vertices": [
+        [
+          -26.25,
+          28.14582633972168,
+          -4.330126762390137
+        ],
+        [
+          -27.5,
+          25.980762481689453,
+          0.0
+        ],
+        [
+          -27.5,
+          30.310888290405273,
+          -4.330126762390137
+        ],
+        [
+          26.25,
+          32.4759521484375,
+          -4.330126762390137
+        ],
+        [
+          17.79161834716797,
+          46.70555877685547,
+          18.980472564697266
+        ]
+      ],
+      "faces": [
+        [
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          2,
+          3,
+          0
+        ],
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          2,
+          4,
+          3
+        ],
+        [
+          3,
+          4,
+          1
+        ]
+      ]
+    }
+  ]
+}
