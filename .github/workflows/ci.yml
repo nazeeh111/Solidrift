@@ -86,6 +86,7 @@ jobs:
           python -I -m solidrift.regression blender --replay examples/omission/trace.json
           python -I tests/check_export.py examples/omission
           python -I tools/check_blender.py
+          python -m tools.check_pairs omission
       - name: Compare native solver behavior at the fixed point on every accepted state
         run: python -I tools/compare_blender.py
   manifold:
@@ -139,6 +140,7 @@ jobs:
             --replay examples/issue1744/recipe.json --out extracted
           cmp extracted/A.obj independent/A.obj
           cmp extracted/B.obj independent/B.obj
+          python3 -m tools.check_pairs issue1744 "$a" "$b" old/roundtrip fixed/roundtrip
           python3 -I tools/check_witness.py independent old/roundtrip fixed/roundtrip
           python3 -u -m tools.reduce1744 "$a" "$b" old/roundtrip fixed/roundtrip
           for pair in "before old 1" "after fixed 0"; do

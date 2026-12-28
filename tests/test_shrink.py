@@ -90,3 +90,31 @@ class Contract(unittest.TestCase):
             self.assertEqual(digest(state), step['sha256'])
             self.assertEqual([membership(m, sig['probe']) for m in state], [0, 1])
         self.assertEqual([m.data() for m in state], trace['witness'])
+
+    def test_pairs_are_distinct_unordered_matchings(self):
+        from solidrift.shrink import edge_pairs
+        # Six undirected edges of a tetrahedron give 12 directed moves.
+        # Opposite edge pairs have four orientations, 3*4 per shell.
+        from solidrift.shrink import with_spread
+        tetra, = search((canopy(1),), {}, lambda _: True, generate=with_spread)[0]
+        state = (tetra, tetra)
+        moves = list(edge_pairs(state))
+        self.assertEqual(len(moves), 2*12 + 12*12)
+        self.assertEqual(len({frozenset(batch) for batch in moves}), len(moves))
+        report = audit(state, lambda _: True, pairs=True)
+        self.assertEqual(report['pairs'], {'invalid': 168})
+        self.assertTrue(report['minimal'])
+
+    def test_single_minimum_can_have_smaller_pair_neighbor(self):
+        initial = (canopy(1),)
+        predicate = lambda state: size(state) != size(initial)-2
+        self.assertTrue(audit(initial, predicate)['minimal'])
+        result = audit(initial, predicate, pairs=True)
+        self.assertFalse(result['minimal'])
+        self.assertEqual(len(result['counterexample']), 2)
+        self.assertTrue(predicate(contract(initial, result['counterexample'])))
+        final, record = search(initial, {}, predicate, pairs=True)
+        record['audit'] = audit(final, predicate, pairs=True)
+        self.assertTrue(replay(initial, record, {}, predicate, pairs=True)['minimal'])
+        with self.assertRaises(ValueError):
+            replay(initial, record, {}, predicate)

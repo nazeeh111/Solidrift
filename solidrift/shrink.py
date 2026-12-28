@@ -5,6 +5,7 @@ their second endpoints simultaneously. There is no intermediate mesh.
 """
 from collections import Counter
 from dataclasses import dataclass
+from itertools import combinations
 import hashlib
 import json
 import time
@@ -163,8 +164,21 @@ def evaluate(state, edits, oracle):
     return ('retained' if oracle(trial) else 'changed'), trial
 
 
-def audit(state, oracle):
-    """No heuristic, cached native result, budget truncation or batch moves."""
+SINGLE = 'single-directed-endpoint-v1'
+PAIRS = 'one-or-two-disjoint-directed-endpoints-v1'
+
+
+def edge_pairs(state):
+    """Unordered pairs of directed edges with no shared operand-vertex."""
+    for first, second in combinations(edges(state), 2):
+        side, i, j = first
+        other, u, v = second
+        if side != other or (i != u and i != v and j != u and j != v):
+            yield [first, second]
+
+
+def audit(state, oracle, *, pairs=False):
+    """Exhaust the requested neighborhood or return a smaller witness."""
     if not all(m.valid() for m in state) or not oracle(state):
         raise ValueError('invalid or non-reproducing witness')
     counts = Counter()
@@ -173,10 +187,26 @@ def audit(state, oracle):
         counts[status] += 1
         if status == 'retained':
             return dict(minimal=False, counterexample=list(edge), checked=dict(counts))
-    return dict(minimal=True, checked=dict(counts))
+    result = dict(minimal=True, checked=dict(counts))
+    if pairs:
+        doubles = Counter()
+        for moves in edge_pairs(state):
+            status, _ = evaluate(state, moves, oracle)
+            doubles[status] += 1
+            if status == 'retained':
+                result.update(minimal=False, counterexample=[list(e) for e in moves])
+                break
+        result['pairs'] = dict(doubles)
+    return result
 
 
-def search(start, signature, oracle, budget=512, generate=proposals, seconds=None):
+def candidates(state, signature, generate, pairs):
+    yield from generate(state, signature)
+    if pairs:
+        yield from edge_pairs(state)
+
+
+def search(start, signature, oracle, budget=512, generate=proposals, seconds=None, *, pairs=False):
     if type(budget) is not int or budget < 1:
         raise ValueError('expected positive candidate budget')
     if not start or not all(m.valid() for m in start):
@@ -189,7 +219,7 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
     trials = 0
     stop = 'exhausted'
     while True:
-        for edits in generate(state, signature):
+        for edits in candidates(state, signature, generate, pairs):
             if trials >= budget or (seconds is not None and time.monotonic() - clock >= seconds):
                 stop = 'budget'
                 break
@@ -207,7 +237,7 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
         if stop == 'budget':
             break
     return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread),
-                       criterion='single-directed-endpoint-v1',
+                       criterion=PAIRS if pairs else SINGLE,
                        source=digest(start), signature=signature, budget=budget,
                        trials=trials, counts=dict(counts), steps=steps, stop=stop,
                        witness=[m.data() for m in state])
@@ -219,7 +249,7 @@ def same_json(a, b):
         b, sort_keys=True, allow_nan=False)
 
 
-def verified_state(start, report, signature, oracle):
+def verified_state(start, report, signature, oracle, *, pairs=False):
     """Recheck geometry and execute native code at every retained state."""
     if (type(report.get('schema_version')) is not int or report['schema_version'] != 1
             or type(report.get('budget')) is not int or report['budget'] < 1
@@ -228,7 +258,7 @@ def verified_state(start, report, signature, oracle):
             or type(report.get('allow_hulls', False)) is not bool
             or not isinstance(report.get('steps'), list)):
         raise ValueError('invalid replay metadata')
-    if (report.get('criterion') != 'single-directed-endpoint-v1' or
+    if (report.get('criterion') != (PAIRS if pairs else SINGLE) or
             not same_json(report['signature'], signature) or report['source'] != digest(start) or
             not all(m.valid() for m in start) or not oracle(start)):
         raise ValueError('source or signature mismatch')
@@ -260,11 +290,11 @@ def verified_state(start, report, signature, oracle):
             raise ValueError('witness digest mismatch')
     elif not same_json(report['witness'], [m.data() for m in state]):
         raise ValueError('witness mismatch')
-    result = audit(state, oracle)
+    result = audit(state, oracle, pairs=pairs)
     if not same_json(result, report['audit']):
         raise ValueError('audit mismatch')
     return state, result
 
 
-def replay(start, report, signature, oracle):
-    return verified_state(start, report, signature, oracle)[1]
+def replay(start, report, signature, oracle, *, pairs=False):
+    return verified_state(start, report, signature, oracle, pairs=pairs)[1]

@@ -126,6 +126,8 @@ def arguments(parser):
     parser.add_argument('--tolerance', type=float)
     parser.add_argument('--probe', type=float, nargs=3)
     parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip, 1500 otherwise)')
+    parser.add_argument('--pairs', action='store_true',
+                        help='also search and audit all disjoint pairs of directed edges')
     hulls = parser.add_mutually_exclusive_group()
     hulls.add_argument('--allow-hulls', action='store_true',
                        help='try spread convex subsets before contractions')
@@ -155,7 +157,7 @@ def execute(parser, args):
             report = parse_report(capture(args.replay))
             if report.get('allow_hulls', False) != (generator is not proposals):
                 raise ValueError('permitted edits differ from the trace')
-            state, result = verified_state(start, report, signature, oracle)
+            state, result = verified_state(start, report, signature, oracle, pairs=args.pairs)
             if args.family == 'roundtrip':
                 roundtrip.verify_measurements(state, raw, report, args.engine, args.control)
             if not args.out:
@@ -163,8 +165,8 @@ def execute(parser, args):
                 return 0
         else:
             budget = args.budget or (30000 if args.family == 'roundtrip' else 1500)
-            state, report = search(start, signature, oracle, budget, generator)
-            report['audit'] = audit(state, oracle)
+            state, report = search(start, signature, oracle, budget, generator, pairs=args.pairs)
+            report['audit'] = audit(state, oracle, pairs=args.pairs)
         files = {}
         if args.family == 'roundtrip':
             source, operands, measurements = roundtrip.export(
