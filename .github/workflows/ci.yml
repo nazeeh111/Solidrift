@@ -106,3 +106,15 @@ jobs:
             ./test-load || result=$?
             test "$result" = "$3"
           done
+      - name: Inspect the original public Manifold 1744 input if still available
+        run: |
+          # External issue attachments have no uptime guarantee or redistribution grant.
+          # Inspect only within the disposable runner. Never export the file.
+          fixture="$RUNNER_TEMP/issue-1744.obj"
+          if curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
+              --location --max-filesize 1048576 --max-time 30 \
+              'https://github.com/user-attachments/files/28500261/c.txt' -o "$fixture"; then
+            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest
+          else
+            echo "::warning::Original 1744 attachment unavailable. Only the generated control was tested."
+          fi
