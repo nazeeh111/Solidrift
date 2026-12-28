@@ -90,6 +90,8 @@ jobs:
         run: |
           case=examples/omission/compact
           python -I -m solidrift.regression blender --pairs --replay "$case/trace.json"
+          python -I -m solidrift.regression blender --multistart --pairs --out native-case/compact
+          python -I tests/check_path.py "$case/trace.json" native-case/compact/trace.json
           python -I tests/check_export.py "$case"
           python -I tools/check_blender.py "$case"
           python -I examples/omission/scene.py -- save native-case/compact.blend "$case"
@@ -99,7 +101,7 @@ jobs:
         run: |
           case=examples/omission/minimum
           python -I -m solidrift.regression blender --joint-hulls --pairs --out native-case/minimum
-          python -c 'import json,sys; a,b=(json.load(open(p)) for p in sys.argv[1:]); assert a == b, (a["trials"],b["trials"])' "$case/trace.json" native-case/minimum/trace.json
+          python -I tests/check_path.py "$case/trace.json" native-case/minimum/trace.json
           cmp "$case/regression.py" native-case/minimum/regression.py
           python -I -m solidrift.regression blender --joint-hulls --pairs --replay "$case/trace.json"
           python -I tests/check_export.py "$case"
@@ -174,6 +176,11 @@ jobs:
           python3 examples/issue1744/rebuild.py --compact "$a" "$b" small
           python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
             --pairs --replay examples/issue1744/compact.json --out compact
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --multistart --pairs --out searched
+          python3 -I tests/check_path.py examples/issue1744/compact.json searched/trace.json
+          cmp small/A.obj searched/A.obj
+          cmp small/B.obj searched/B.obj
           cmp small/A.obj compact/A.obj
           cmp small/B.obj compact/B.obj
           python3 -I tools/check_witness.py --compact small old/roundtrip fixed/roundtrip

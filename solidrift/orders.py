@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from fractions import Fraction
 import math
+import re
 from random import Random
 
 from .guard import cross, dot, sub
@@ -177,3 +178,49 @@ def multistart(start, signature, oracle, budget, *, pairs=False, observe=None):
                   stop='budget' if used == budget else 'finished',
                   exploration=dict(selected=label, attempts=attempts, totals=dict(totals)))
     return state, winner
+
+
+def verify_accounting(report, start, final):
+    """Check internal consistency, not the outcomes of unselected searches."""
+    route = report['exploration']
+    if not isinstance(route, dict) or 'counts' in report or report.get('allow_hulls'):
+        raise ValueError('invalid exploration record')
+    totals, attempts = route['totals'], route['attempts']
+    if (not isinstance(attempts, list) or not attempts or
+            not isinstance(totals, dict) or set(totals)-{'invalid', 'changed', 'retained'} or
+            not all(type(x) is int and x >= 0 for x in totals.values()) or
+            sum(totals.values()) != report['trials'] or
+            totals.get('retained', 0) < len(report['steps'])):
+        raise ValueError('inconsistent exploration totals')
+    tail = attempts[-1].get('order') == 'finish-pairs' if isinstance(attempts[-1],dict) else False
+    descents = attempts[:-1] if tail else attempts
+    names = [label for label, _ in strategies()]
+    if not 1 <= len(descents) <= len(names):
+        raise ValueError('unexpected number of starts')
+    for i, attempt in enumerate(attempts):
+        if (not isinstance(attempt, dict) or
+                (i < len(descents) and attempt['order'] != names[i]) or
+                type(attempt['trials']) is not int or attempt['trials'] < 0 or
+                (i < len(descents) and attempt['trials'] > 3000) or
+                type(attempt['faces']) is not int or attempt['faces'] % 2 or
+                not 4*len(start) <= attempt['faces'] <= size(start) or
+                not isinstance(attempt['final'], str) or
+                not re.fullmatch('[a-f0-9]{64}', attempt['final'])):
+            raise ValueError('invalid descent')
+    chosen = min(descents, key=lambda a: a['faces'])
+    if (route['selected'] != chosen['order'] or
+            sum(a['trials'] for a in attempts) != report['trials']):
+        raise ValueError('wrong descent or trial count')
+    first = sum(a['trials'] for a in descents[:descents.index(chosen)])
+    end = first + chosen['trials']
+    last = sum(a['trials'] for a in descents)
+    faces, identity = size(start), digest(start)
+    for step in report['steps']:
+        if first < step['trial'] <= end:
+            faces, identity = step['faces'], step['sha256']
+        elif not (tail and step['trial'] > last):
+            raise ValueError('accepted step outside selected descent')
+    if (faces,identity) != (chosen['faces'],chosen['final']):
+        raise ValueError('selected endpoint mismatch')
+    if tail and (attempts[-1]['faces'] != size(final) or attempts[-1]['final'] != digest(final)):
+        raise ValueError('pair search endpoint mismatch')

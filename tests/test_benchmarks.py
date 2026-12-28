@@ -71,3 +71,19 @@ class Panels(unittest.TestCase):
                 row['path'] = []
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 case(d, METHODS, 300, external=True)
+
+    def test_cpu_and_transfers(self):
+        from benchmarks.validate import reflection, development
+        from benchmarks.costs import summarize as timing
+        from benchmarks.compare import compare
+        root = Path(__file__).resolve().parents[1]/'benchmarks/results'
+        self.assertEqual(reflection(root/'reflection'), 72)
+        self.assertEqual(sum(len(x) for x in development(root/'development').values()), 14)
+        with redirect_stdout(StringIO()):
+            for folder in ('cpu','cpu-prior'):
+                for panel, n in [('barrel',8),('models',3)]:
+                    stats = timing(root/folder,panel)
+                    self.assertEqual(len(stats),24)
+                    self.assertTrue(all(len(group) == n for group in stats.values()))
+        self.assertEqual(compare(root,root),195)
+        self.assertEqual(compare(root/'reflection',root/'reflection',mirror=True),72)

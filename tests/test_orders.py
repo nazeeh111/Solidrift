@@ -41,3 +41,24 @@ class Orders(TestCase):
                 state, report = search(start, {}, accept, 100, generate)
                 report['audit'] = audit(state, accept)
                 self.assertTrue(replay(start, deepcopy(report), {}, accept)['minimal'])
+
+    def test_exploration_metadata(self):
+        start = (canopy(1),)
+        accept = lambda s: size(s) >= 6
+        state, report = multistart(start, {}, accept, 5000, pairs=True)
+        report['audit'] = audit(state, accept, pairs=True)
+        for mutation in ('selected', 'totals', 'endpoint', 'trials', 'missing'):
+            bad = deepcopy(report)
+            route = bad['exploration']
+            if mutation == 'selected':
+                route['selected'] = 'unknown'
+            elif mutation == 'totals':
+                route['totals']['retained'] += 1
+            elif mutation == 'endpoint':
+                route['attempts'][-1]['final'] = '0'*64
+            elif mutation == 'trials':
+                route['attempts'][0]['trials'] = False
+            else:
+                del bad['exploration']
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                replay(start, bad, {}, accept, pairs=True)

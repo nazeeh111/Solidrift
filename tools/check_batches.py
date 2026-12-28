@@ -11,7 +11,7 @@ from pathlib import Path
 import sys
 
 from solidrift.shrink import contract, digest, edges, size
-from tools.check_witness import certificate
+from tools.check_witness import certificate, independent_oracle
 
 
 def matchings(mesh):
@@ -110,19 +110,17 @@ def main(directory, before, fixed):
     raw = [p.read_bytes() for p in files]
     # Use the original anchor pair and gain for the predicate, even when
     # the reduced intersection has a different largest changed triangle.
-    from solidrift.roundtrip import read_pair, obj, observe, defect, stable
+    from solidrift.roundtrip import read_pair
     recipe = json.loads((Path(__file__).resolve().parents[1]/'examples/issue1744/compact.json').read_bytes())
     state, hints = read_pair(raw)
     if digest(state) != recipe['witness_sha256']:
         raise ValueError('wrong witness')
 
+    test = independent_oracle([h.decode().splitlines() for h in hints],
+                              recipe['signature'], before, fixed)
+
     def predicate(pair):
-        data = [obj(m,h) for m,h in zip(pair,hints)]
-        old, boundary = observe(before, data)
-        if defect(pair, old, boundary, recipe['signature']) is None:
-            return False
-        control, _ = observe(fixed, data, False)
-        return stable(pair, old, control)
+        return test(tuple((m.vertices, m.faces) for m in pair))
 
     result = census(state, predicate)
     print('full batch audit', json.dumps(result, sort_keys=True), flush=True)

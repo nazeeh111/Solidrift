@@ -258,7 +258,7 @@ def same_json(a, b):
 
 def verified_state(start, report, signature, oracle, *, pairs=False, joint=False):
     """Recheck geometry and execute native code at every retained state."""
-    if (type(report.get('schema_version')) is not int or report['schema_version'] != 1
+    if (not isinstance(report, dict) or type(report.get('schema_version')) is not int or report['schema_version'] != 1
             or type(report.get('budget')) is not int or report['budget'] < 1
             or type(report.get('trials')) is not int
             or not 0 <= report['trials'] <= report['budget']
@@ -275,7 +275,9 @@ def verified_state(start, report, signature, oracle, *, pairs=False, joint=False
         if signature.get('family') != 'float-union-omission-v1' or report.get('allow_hulls'):
             raise ValueError('unexpected joint search')
         pilot = report['pilot']
-        if pilot.get('allow_hulls') or pilot['budget'] != report['budget']:
+        if (not isinstance(pilot, dict) or pilot.get('allow_hulls') or
+                pilot.get('allow_joint') or pilot['budget'] != report['budget'] or
+                'exploration' in pilot or 'exploration' in report or 'counts' in report):
             raise ValueError('invalid pilot budget or permissions')
         verified_state(start, pilot, signature, oracle)
         stats = report['joint_counts']
@@ -321,6 +323,11 @@ def verified_state(start, report, signature, oracle, *, pairs=False, joint=False
             raise ValueError('witness digest mismatch')
     elif not same_json(report['witness'], [m.data() for m in state]):
         raise ValueError('witness mismatch')
+    if 'exploration' in report:
+        from .orders import verify_accounting
+        verify_accounting(report, start, state)
+    elif 'counts' not in report and not joint:
+        raise ValueError('missing trial counts')
     result = audit(state, oracle, pairs=pairs)
     if not same_json(result, report['audit']):
         raise ValueError('audit mismatch')

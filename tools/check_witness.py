@@ -84,7 +84,11 @@ def connected(neighbors):
 @lru_cache(maxsize=256)
 def certificate(mesh):
     vertices, faces = mesh
-    if len(vertices) < 4 or not faces or len(set(vertices)) != len(vertices):
+    if (len(vertices) < 4 or not faces or len(set(vertices)) != len(vertices) or
+            any(len(p) != 3 or not all(type(x) in (int,float) and math.isfinite(x)
+                                      for x in p) for p in vertices) or
+            any(len(f) != 3 or not all(type(i) is int and 0 <= i < len(vertices)
+                                      for i in f) for f in faces)):
         return None
     points, scale = integers(vertices)
     edges = Counter()
@@ -206,24 +210,7 @@ def fingerprint(row):
     return hashlib.sha256(json.dumps(triangle[k:]+triangle[:k], separators=(',', ':')).encode()).hexdigest()
 
 
-def check_roundtrip(directory, affected, fixed, *, compact=False):
-    root = Path(__file__).resolve().parents[1]
-    filename = 'compact.json' if compact else 'recipe.json'
-    witness = json.loads((root/'examples/issue1744'/filename).read_text())
-    sig = witness['signature']
-    pair, hints = [], []
-    for name in ('A.obj', 'B.obj'):
-        rows = (Path(directory)/name).read_text().splitlines()
-        hints.append([line for line in rows if line.startswith('#')])
-        v = tuple(tuple(map(float, line.split()[1:])) for line in rows if line.startswith('v '))
-        f = tuple(tuple(int(i)-1 for i in line.split()[1:]) for line in rows if line.startswith('f '))
-        pair.append((v, f))
-
-    encoded_pair = json.dumps([dict(vertices=v, faces=f) for v, f in pair],
-                              separators=(',', ':'), allow_nan=False)
-    if hashlib.sha256(encoded_pair.encode()).hexdigest() != witness['witness_sha256']:
-        raise ValueError('wrong final geometry')
-
+def independent_oracle(hints, sig, affected, fixed):
     def reproduces(meshes):
         buf = b''.join(encoded(m, h) for m, h in zip(meshes, hints))
         outcome = query(affected, buf, meshes)
@@ -244,6 +231,28 @@ def check_roundtrip(directory, affected, fixed, *, compact=False):
         return (u[2] == v[2] == c[2] and math.isclose(u[3], c[3], rel_tol=1e-8)
                 and math.isclose(u[3], v[3], rel_tol=1e-10))
 
+    return reproduces
+
+
+def check_roundtrip(directory, affected, fixed, *, compact=False):
+    root = Path(__file__).resolve().parents[1]
+    filename = 'compact.json' if compact else 'recipe.json'
+    witness = json.loads((root/'examples/issue1744'/filename).read_text())
+    sig = witness['signature']
+    pair, hints = [], []
+    for name in ('A.obj', 'B.obj'):
+        rows = (Path(directory)/name).read_text().splitlines()
+        hints.append([line for line in rows if line.startswith('#')])
+        v = tuple(tuple(map(float, line.split()[1:])) for line in rows if line.startswith('v '))
+        f = tuple(tuple(int(i)-1 for i in line.split()[1:]) for line in rows if line.startswith('f '))
+        pair.append((v, f))
+
+    encoded_pair = json.dumps([dict(vertices=v, faces=f) for v, f in pair],
+                              separators=(',', ':'), allow_nan=False)
+    if hashlib.sha256(encoded_pair.encode()).hexdigest() != witness['witness_sha256']:
+        raise ValueError('wrong final geometry')
+
+    reproduces = independent_oracle(hints, sig, affected, fixed)
     verify(tuple(pair), reproduces, witness['audit']['checked'], 'issue1744',
            witness['audit'].get('pairs'))
 

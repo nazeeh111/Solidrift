@@ -190,12 +190,14 @@ def export(state, raw, signature, affected, fixed):
 
     def corners(delta, key):
         face, = [t for t in delta if feature(t) == signature[key]]
-        return ', '.join(repr(x) for point in face for x in point)
+        return ', '.join(f'"{x:.9f}"' for point in face for x in point)
 
     source = f'''// Self-contained OBJ intersection/reload regression. Compile against Manifold.
 // Exit 0 for a stable reload, 1 for the same defect, 2 for other behavior.
 #include <manifold/manifold.h>
 #include <array>
+#include <algorithm>
+#include <string>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -203,15 +205,20 @@ def export(state, raw, signature, affected, fixed):
 
 using namespace manifold;
 
-int countFace(const MeshGL64& mesh, const std::array<double, 9>& face) {{
+// Use the same nine-decimal bins as the reduction predicate.
+using OrientedTriangleKey = std::array<std::string, 9>;
+int countFace(const MeshGL64& mesh, const OrientedTriangleKey& face) {{
   int count = 0;
   for (size_t i = 0; i < mesh.triVerts.size(); i += 3) {{
     for (size_t start = 0; start < 3; ++start) {{
       bool match = true;
       for (size_t v = 0; v < 3; ++v) {{
         const auto off = mesh.triVerts[i + (v + start) % 3] * mesh.numProp;
-        for (size_t j = 0; j < 3; ++j)
-          match &= std::abs(mesh.vertProperties[off + j] - face[3*v + j]) <= 5.01e-10;
+        for (size_t j = 0; j < 3; ++j) {{
+          std::ostringstream key;
+          key << std::fixed << std::setprecision(9) << mesh.vertProperties[off + j];
+          match &= key.str() == face[3*v + j];
+        }}
       }}
       if (match) {{ ++count; break; }}
     }}
@@ -225,6 +232,9 @@ int main() {{
   const auto a = Manifold::ReadOBJ(left);
   const auto b = Manifold::ReadOBJ(right);
   if (a.NumTri() != {len(state[0].faces)} || b.NumTri() != {len(state[1].faces)}) return 2;
+  if (a.NumVert() != {len(state[0].vertices)} || b.NumVert() != {len(state[1].vertices)} ||
+      std::abs(a.Volume() - {volume(state[0])!r}) > 1e-8*a.Volume() ||
+      std::abs(b.Volume() - {volume(state[1])!r}) > 1e-8*b.Volume()) return 2;
   const auto c = a ^ b;
   std::stringstream file;
   if (!c.WriteOBJ(file)) return 2;
@@ -238,10 +248,11 @@ int main() {{
       std::abs(c.Volume() - {result['c']['volume']!r}) > 1e-8*c.Volume()) return 2;
   if (c.NumTri() == d.NumTri() && std::abs(gain) <= c.Volume()*1e-10) return 0;
   const auto before = c.GetMeshGL64(), after = d.GetMeshGL64();
-  const std::array<double, 9> lost = {{{corners(c-d, 'lost')}}};
-  const std::array<double, 9> added = {{{corners(d-c, 'added')}}};
+  const OrientedTriangleKey lost = {{{corners(c-d, 'lost')}}};
+  const OrientedTriangleKey added = {{{corners(d-c, 'added')}}};
   constexpr double expected = {signature['gain']!r};
-  return d.NumTri() < c.NumTri() && std::abs(gain - expected) <= 1e-5*expected &&
+  return d.NumTri() < c.NumTri() && gain > 1e-9*c.Volume() &&
+         std::abs(gain - expected) <= 1e-5*std::max(gain, expected) &&
          countFace(before, lost) > countFace(after, lost) &&
          countFace(after, added) > countFace(before, added) ? 1 : 2;
 }}
