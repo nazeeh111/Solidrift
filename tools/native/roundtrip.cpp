@@ -38,6 +38,13 @@ void boundary(const Manifold& m) {
 int main(int argc, char** argv) {
   Manifold a, b;
   if (!read(a) || !read(b)) return 2;
+  if (a.Status() != Manifold::Error::NoError ||
+      b.Status() != Manifold::Error::NoError || a.IsEmpty() || b.IsEmpty()) {
+    describe(a);
+    describe(b);
+    std::cout << "1 0 0 0\n1 0 0 0\n";
+    return 0;
+  }
   const Manifold c = a ^ b;
   std::stringstream obj;
   if (!c.WriteOBJ(obj)) return 3;

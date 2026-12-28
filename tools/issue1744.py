@@ -7,14 +7,13 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
-import math
-import subprocess
 from pathlib import Path
 
 from solidrift.artifact import capture
 from solidrift.defects import ingest, membership
 from solidrift.guard import check_exact
 from solidrift.io import MAX_INPUT_BYTES, parse_obj
+from solidrift.roundtrip import observe
 from solidrift.shrink import Mesh
 
 
@@ -89,28 +88,16 @@ def compare(raw, before, fixed):
 
 def original_pair(files, engines):
     measurements = {}
-    payload = bytearray()
+    inputs = []
     for label, path in zip(('a', 'b'), files):
         data = capture(path, MAX_INPUT_BYTES)
         mesh = Mesh.read(parse_obj(data, binary64=True, max_faces=512)[0])
         measurements[label] = dict(sha256=hashlib.sha256(data).hexdigest(), **inspect(mesh))
-        payload.extend(f'{len(data)}\n'.encode() + data)
+        inputs.append(data)
     if not all(m['valid'] for m in measurements.values()):
         return measurements
     for label, exe in zip(('affected', 'control'), engines):
-        lines = subprocess.check_output([str(Path(exe).resolve())], input=payload,
-                                        timeout=30).decode('ascii').splitlines()
-        if len(lines) != 4:
-            raise ValueError('unexpected roundtrip response')
-        result = {}
-        for name, line in zip(('a', 'b', 'c', 'd'), lines):
-            status, vertices, faces, value = line.split()
-            if not math.isfinite(float(value)):
-                raise ValueError('nonfinite operation')
-            result[name] = dict(status=int(status), vertices=int(vertices),
-                                faces=int(faces), volume=float(value))
-        result['delta'] = result['d']['volume'] - result['c']['volume']
-        measurements[label] = result
+        measurements[label], _ = observe(exe, inputs, False)
     return measurements
 
 

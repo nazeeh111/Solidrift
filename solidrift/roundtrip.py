@@ -148,6 +148,35 @@ def prepare(raw, affected, fixed):
     return state, signature, oracle
 
 
+def verify_measurements(state, raw, report, affected, fixed):
+    """Do not present edited native values as checked observations."""
+    recorded = report.get('measurements')
+    if not isinstance(recorded, dict) or set(recorded) != {'affected', 'control'}:
+        raise ValueError('missing final measurements')
+    _, hints = read_pair(raw)
+    payloads = [obj(m, h) for m, h in zip(state, hints)]
+    for label, exe in [('affected', affected), ('control', fixed)]:
+        result, _ = observe(exe, payloads, False)
+        item = recorded[label]
+        if not isinstance(item, dict) or set(item) != set(result):
+            raise ValueError('malformed roundtrip record')
+        for key in 'abcd':
+            fields = item[key]
+            measured = result[key]
+            if not isinstance(fields, dict) or set(fields) != set(measured):
+                raise ValueError('unexpected native fields')
+            for field in ('status', 'vertices', 'faces'):
+                if type(fields[field]) is not int or fields[field] != measured[field]:
+                    raise ValueError('native geometry counts or status changed')
+            if type(fields['volume']) is not float or not math.isclose(
+                    fields['volume'], measured['volume'], rel_tol=1e-10):
+                raise ValueError('native volume changed')
+        if type(item['delta']) not in (int, float) or not math.isclose(
+                item['delta'], result['delta'], rel_tol=1e-10,
+                abs_tol=1e-12 * result['c']['volume']):
+            raise ValueError('native volume change mismatch')
+
+
 def export(state, raw, signature, affected, fixed):
     """A local self-contained native test with the two fixed face witnesses."""
     _, hints = read_pair(raw)

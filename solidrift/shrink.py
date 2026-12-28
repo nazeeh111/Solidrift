@@ -206,7 +206,8 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
             break
         if stop == 'budget':
             break
-    return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread), criterion='single-directed-endpoint-v1',
+    return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread),
+                       criterion='single-directed-endpoint-v1',
                        source=digest(start), signature=signature, budget=budget,
                        trials=trials, counts=dict(counts), steps=steps, stop=stop,
                        witness=[m.data() for m in state])
@@ -244,7 +245,8 @@ def verified_state(start, report, signature, oracle):
     state = start
     previous = 0
     for step in report['steps']:
-        if not isinstance(step, dict) or type(step.get('trial')) is not int or not previous < step['trial'] <= report['trials'] <= report['budget']:
+        if (not isinstance(step, dict) or type(step.get('trial')) is not int
+                or not previous < step['trial'] <= report['trials']):
             raise ValueError('invalid trial ordinal')
         previous = step['trial']
         if isinstance(step['edits'], dict) and not report.get('allow_hulls', False):

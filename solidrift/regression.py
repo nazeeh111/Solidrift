@@ -17,7 +17,8 @@ from .shrink import (Mesh, audit, proposals, search, size, verified_state,
 def cpp(mesh, signature):
     def flat(rows):
         return ',\n      '.join(', '.join(map(str, row)) for row in rows)
-    return f"""// MeshGL64 load regression. Return 0 for correct volume, 1 for drift, 2 for error.
+    a, c, b, d = (mesh.vertices.index(tuple(p)) for p in signature['patch'])
+    return f"""// MeshGL64 load regression. Exit 0 for stable volume, 1 for this defect, 2 otherwise.
 // Targets the API with an explicit mesh.tolerance field.
 #include <manifold/manifold.h>
 #include <cmath>
@@ -34,10 +35,32 @@ int main() {{
       {flat(mesh.faces)}}};
   const manifold::Manifold solid(mesh);
   const double expected = {volume(mesh)!r};
-  if (solid.Status() != manifold::Manifold::Error::NoError ||
+  if (solid.Status() != manifold::Manifold::Error::NoError || solid.IsEmpty() ||
       !std::isfinite(solid.Volume())) return 2;
   std::cout << std::setprecision(17) << solid.Volume() << " expected " << expected << '\\n';
-  return std::abs(solid.Volume() - expected) <= {abs(signature['delta'])*1e-6!r} ? 0 : 1;
+  constexpr double target = {signature['delta']!r};
+  const double difference = solid.Volume() - expected;
+  if (std::abs(difference) <= std::abs(target)*1e-6) return 0;
+  if (std::abs(difference-target) > std::abs(target)*1e-6) return 2;
+  const auto output = solid.GetMeshGL64();
+  auto contains = [&](size_t i, size_t j, size_t k) {{
+    for (size_t f = 0; f < output.triVerts.size(); f += 3) {{
+      int matches = 0;
+      for (size_t src : {{i, j, k}}) {{
+        for (size_t v = 0; v < 3; ++v) {{
+          const auto off = output.numProp*output.triVerts[f+v];
+          bool same = true;
+          for (int t = 0; t < 3; ++t)
+            same &= mesh.vertProperties[src*3+t] == output.vertProperties[off+t];
+          if (same) {{ ++matches; break; }}
+        }}
+      }}
+      if (matches == 3) return true;
+    }}
+    return false;
+  }};
+  return !contains({a},{c},{b}) && !contains({a},{c},{d}) &&
+          contains({b},{d},{a}) && contains({b},{d},{c}) ? 1 : 2;
 }}
 """
 
@@ -116,12 +139,18 @@ def execute(parser, args):
         if args.out and (args.out.exists() or args.out.is_symlink()):
             raise ValueError('choose a new output directory')
         start, signature, oracle, raw = configure(args)
-        generator = with_subsets if args.mixed_hulls else with_spread if args.allow_hulls else proposals
+        generator = proposals
+        if args.allow_hulls:
+            generator = with_spread
+        elif args.mixed_hulls:
+            generator = with_subsets
         if args.replay:
             report = parse_report(capture(args.replay))
             if report.get('allow_hulls', False) != (generator is not proposals):
                 raise ValueError('permitted edits differ from the trace')
             state, result = verified_state(start, report, signature, oracle)
+            if args.family == 'roundtrip':
+                roundtrip.verify_measurements(state, raw, report, args.engine, args.control)
             if not args.out:
                 print(json.dumps(result))
                 return 0

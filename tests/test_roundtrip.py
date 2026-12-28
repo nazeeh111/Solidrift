@@ -1,10 +1,11 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from solidrift.defects import canopy, volume
-from solidrift.roundtrip import defect, faces, obj, read_pair, stable
+from solidrift.roundtrip import defect, faces, obj, read_pair, stable, verify_measurements
 from solidrift.shrink import audit, digest, replay, search
 from tools.check_witness import certificate, neighbors
 
@@ -71,3 +72,21 @@ class TestRoundtrip(unittest.TestCase):
             v, f = pair[0]
             self.assertIsNone(certificate((v, f[:-1])))
             self.assertIsNone(certificate((v, tuple(face[::-1] for face in f))))
+
+    def test_final_measurements_are_checked(self):
+        m = canopy(0)
+        data = obj(m, b'')
+        values = dict(status=0, vertices=5, faces=6, volume=volume(m))
+        test = dict(a=values, b=values, c=values, d=values, delta=0.)
+        record = {'measurements': {'affected': test, 'control': dict(test, delta=0)}}
+        with patch('solidrift.roundtrip.observe', return_value=(test, [])):
+            verify_measurements((m,m), [data,data], record, 'old', 'fixed')
+            for target in ('vertices', 'volume', 'status', 'delta'):
+                wrong = copy.deepcopy(record)
+                metric = wrong['measurements']['control']
+                if target == 'delta':
+                    metric[target] = False
+                else:
+                    metric['c'][target] = 123
+                with self.assertRaises(ValueError):
+                    verify_measurements((m,m), [data,data], wrong, 'old', 'fixed')
