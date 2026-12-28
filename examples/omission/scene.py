@@ -7,8 +7,8 @@ from pathlib import Path
 import runpy
 import sys
 
+import bpy  # Initializes bmesh and mathutils in the standalone Python wheel.
 import bmesh
-import bpy
 from mathutils import Vector
 
 
@@ -39,7 +39,7 @@ def generate(operands, point):
     a.select_set(True)
     bpy.context.view_layer.objects.active = a
     pts = [Vector(p) for v, f in operands for p in v]
-    center = sum(pts, Vector())/len(pts)
+    center = sum(pts, Vector((0., 0., 0.)))/len(pts)
     extent = max((p-center).length for p in pts)
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -88,7 +88,9 @@ def verify(test):
 def main(action, path):
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('use factory startup in background mode')
-    path = Path(path).resolve()
+    path = Path(path).absolute()
+    if path.is_symlink():
+        raise ValueError('use a regular .blend file')
     test = runpy.run_path(str(Path(__file__).with_name('regression.py')))
     if action == 'save':
         if path.suffix != '.blend' or path.exists():
