@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "solidrift"
-version = "0.1.2"
-description = "Shrink a real Boolean failure, lift a reversible repair, and export the evidence."
+version = "0.2.0"
+description = "Reduce and replay Blender and Manifold failures with auditable native regressions."
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "solidrift/fixtures/LICENSE"]

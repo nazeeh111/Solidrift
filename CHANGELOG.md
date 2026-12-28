@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.0
+
+Add a separate native regression command with exact shell checks, trace replay, optional small convex replacements and exhaustive single-edge audits. Include a historical Manifold load test, the Blender FLOAT omission test and matched-budget experiments. Previous report and intervention commands remain available. Recreate source-bound interventions after updating code.
+
 ## 0.1.2
 
 Recompute retained output signed integrals from mesh coordinates during stored-report verification. Reject inconsistent serialized output volumes, bind mirrored failure-signature fields to replayed inputs and checked outputs, and use recomputed values in failure tests. Compare native floating accumulation with a relative tolerance of `1e-9`, with no absolute floor. Includes scalar-corruption, mirror-field, small-scale and malformed-output regressions. The authentic native report still verifies; baseline, witness and undo geometry/scalar corruptions that passed older verification are now refused. Native analysis and recorded evidence remain unchanged.
