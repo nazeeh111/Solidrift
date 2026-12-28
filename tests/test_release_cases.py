@@ -96,3 +96,17 @@ class Cases(unittest.TestCase):
         self.assertEqual(len(final.faces), 4)
         self.assertIsNotNone(certificate((final.vertices,final.faces)))
         self.assertEqual(cpp(final,data['signature']), (root/'regression.cpp').read_text())
+
+    def test_legacy_trace_still_requires_the_exact_audit(self):
+        from solidrift.shrink import replay
+        original, signature = blender_case()
+        path = DATA/'omission/trace.json'
+        data = json.loads(path.read_text())
+        self.assertNotIn('counts', data)
+        expected = {data['source']} | {s['sha256'] for s in data['steps']}
+        # Offline test of the old container. Native CI repeats the real solver.
+        known = lambda pair: digest(pair) in expected
+        self.assertTrue(replay(original, data, signature, known)['minimal'])
+        data['audit']['checked']['invalid'] += 1
+        with self.assertRaisesRegex(ValueError, 'audit mismatch'):
+            replay(original, data, signature, known)

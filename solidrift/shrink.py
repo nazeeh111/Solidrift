@@ -327,7 +327,10 @@ def verified_state(start, report, signature, oracle, *, pairs=False, joint=False
         from .orders import verify_accounting
         verify_accounting(report, start, state)
     elif 'counts' not in report and not joint:
-        raise ValueError('missing trial counts')
+        # The first schema-1 Blender record predates search metadata.
+        # It still has to replay every accepted state and its full audit.
+        if 'allow_hulls' in report or 'stop' in report or compact:
+            raise ValueError('missing trial counts')
     result = audit(state, oracle, pairs=pairs)
     if not same_json(result, report['audit']):
         raise ValueError('audit mismatch')
