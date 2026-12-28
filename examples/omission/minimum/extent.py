@@ -4,6 +4,7 @@ Run in a fresh background Blender process. Keep the accompanying Apache
 license with these vertices derived from Manifold's Offset3 and Offset4.
 """
 import bpy
+import sys
 
 A = [(-32.5, 21.650634765625, -4.330127239227295),
      (-25.0, 34.641014099121094, -4.330127239227295),
@@ -31,12 +32,24 @@ if __name__ == '__main__':
     mod = left.modifiers.new('Union', 'BOOLEAN')
     mod.operation, mod.object = 'UNION', right
     print('extent build', bpy.app.version_string, bpy.app.build_hash)
+    bounds = {}
     for solver in ('FLOAT', 'EXACT', 'MANIFOLD'):
         mod.solver = solver
         bpy.context.view_layer.update()
         result = left.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
         points = [tuple(result.vertices[i].co) for f in result.polygons for i in f.vertices]
-        print('extent', solver, len(result.polygons),
-              [(min(col), max(col)) for col in zip(*points)])
         if not points:
             raise RuntimeError('empty result')
+        bounds[solver] = [(min(col), max(col)) for col in zip(*points)]
+        print('extent', solver, len(result.polygons), bounds[solver])
+    limits = [(min(col), max(col)) for col in zip(*(A+B))]
+    if bounds['EXACT'] != limits or bounds['MANIFOLD'] != limits:
+        raise RuntimeError('unexpected bounds on the comparison solvers')
+    omitted = bounds['FLOAT'] == [(min(col), max(col)) for col in zip(*A)]
+    if '--expect-omission' in sys.argv:
+        if not omitted:
+            raise RuntimeError('the recorded omission did not reproduce')
+    elif omitted:
+        raise AssertionError('FLOAT union stops at x = -23.75, excluding B at x = 0')
+    elif bounds['FLOAT'] != limits:
+        raise RuntimeError('other change in the union bounds')

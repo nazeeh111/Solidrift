@@ -107,7 +107,7 @@ jobs:
           python -I examples/omission/scene.py -- save native-case/minimum/omission.blend "$case"
           python -I examples/omission/scene.py -- verify native-case/minimum/omission.blend "$case"
           python -I tools/compare_blender.py "$case"
-          python -I "$case/extent.py"
+          python -I "$case/extent.py" --expect-omission
       - name: Preserve the Blender regression and its native replay data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -239,7 +239,7 @@ jobs:
           python -I tools/cross_version.py
           python -I tools/cross_version.py examples/omission/compact
           python -I tools/cross_version.py examples/omission/minimum
-          python -I examples/omission/minimum/extent.py
+          python -I examples/omission/minimum/extent.py --expect-omission
   reflection:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
