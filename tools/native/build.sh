@@ -4,8 +4,8 @@ set -eu
 root=$(cd "$1" && pwd)
 dest=$2
 case "${3:-ingest}" in
-  ingest|operations) target=${3:-ingest} ;;
-  *) echo 'expected ingest or operations' >&2; exit 2 ;;
+  ingest|operations|mirror) target=${3:-ingest} ;;
+  *) echo 'expected ingest, operations or mirror' >&2; exit 2 ;;
 esac
 mkdir "$dest"
 source=$(cd "$(dirname "$0")" && pwd)/$target.cpp

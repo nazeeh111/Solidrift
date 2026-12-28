@@ -21,4 +21,4 @@ packages = ["solidrift"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-solidrift = ["fixtures/*", "web/*"]
+solidrift = ["fixtures/*", "web/*", "mirror.hpp"]

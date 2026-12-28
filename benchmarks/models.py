@@ -11,6 +11,7 @@ from solidrift import gate
 from solidrift.io import InputError, parse_obj
 from solidrift.shrink import Mesh, audit, digest, replay, search, size, with_spread
 from .cases import measure, retained
+from .counter import counter_order
 from .run import alternatives, healthy, LIMIT
 
 REVISION = '2800e3b453e4c16b4c28530d8cdaa6451d423369'
@@ -50,16 +51,17 @@ def confirm(args, op, mesh):
     return dict(affected=old, control=new)
 
 
-def compare(args, op, mesh, method, tick=None):
+def compare(args, op, mesh, method, tick=None, *, cap=CAP):
     gate.clear_cache()
     start = time.monotonic()
     state = (mesh,)
+    cdd = counter_order(lambda: state) if method == 'cdd' else None
     evaluations = Counter()
     curve, path = [], []
     while len(curve) < LIMIT:
         # Avoid advancing a generator (and launching another simplifier)
         # once its proposal budget has been spent.
-        sequence = candidates(args.meshopt, state, method)
+        sequence = cdd if cdd is not None else candidates(args.meshopt, state, method)
         while len(curve) < LIMIT:
             try:
                 trial = next(sequence)
@@ -81,14 +83,14 @@ def compare(args, op, mesh, method, tick=None):
             curve.append(size(state))
             if tick is not None:
                 tick()
-            if time.monotonic() - start > CAP:
+            if time.monotonic() - start >= cap:
                 raise TimeoutError('elapsed cap hit')
             if status == 'kept':
                 break
         if sequence is None:
             break
     elapsed = time.monotonic() - start
-    if elapsed > CAP:
+    if elapsed >= cap:
         raise TimeoutError('elapsed cap hit')
     evidence = confirm(args, op, state[0])
     row = dict(method=method, seconds=round(elapsed, 4), trials=len(curve),

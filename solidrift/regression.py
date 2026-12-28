@@ -76,12 +76,13 @@ def blender_script(state, signature):
 
 
 def configure(args):
-    if args.family in ('hull', 'warp'):
+    if args.family in ('hull', 'warp', 'mirror'):
         if (len(args.inputs) != 1 or not args.engine or not args.control
                 or args.tolerance is not None or args.probe):
             raise ValueError('provide one OBJ, --engine OLD and --control FIXED')
         raw = capture(args.inputs[0], MAX_INPUT_BYTES)
-        mesh = Mesh.read(parse_obj(raw, binary64=True)[0])
+        limits = dict(max_vertices=258, max_faces=512) if args.family == 'mirror' else {}
+        mesh = Mesh.read(parse_obj(raw, binary64=True, **limits)[0])
         return operations.prepare(mesh, args.family, args.engine, args.control)
     if args.family == 'roundtrip':
         if (len(args.inputs) != 2 or not args.engine or not args.control
@@ -90,7 +91,7 @@ def configure(args):
         raw = [capture(f, MAX_INPUT_BYTES) for f in args.inputs]
         return (*roundtrip.prepare(raw, args.engine, args.control), raw)
     if args.control:
-        raise ValueError('--control requires roundtrip, hull or warp')
+        raise ValueError('--control requires roundtrip, hull, warp or mirror')
     if args.family == 'blender':
         if args.engine or args.tolerance is not None:
             raise ValueError('Blender uses the installed bpy module')
@@ -119,7 +120,7 @@ def configure(args):
 
 
 def arguments(parser):
-    parser.add_argument('family', choices=['manifold', 'blender', 'roundtrip', 'hull', 'warp'])
+    parser.add_argument('family', choices=['manifold', 'blender', 'roundtrip', 'hull', 'warp', 'mirror'])
     parser.add_argument('inputs', nargs='*')
     parser.add_argument('--engine', type=Path, help='trusted native executable for the affected build')
     parser.add_argument('--control', type=Path, help='trusted native executable for the control build')
@@ -179,7 +180,7 @@ def execute(parser, args):
             files.update({'A.obj': operands[0], 'B.obj': operands[1],
                           'regression.cpp': source.encode()})
             report['measurements'] = measurements
-        elif args.family in ('hull', 'warp'):
+        elif args.family in ('hull', 'warp', 'mirror'):
             files['regression.cpp'] = operations.cpp(state[0], signature).encode()
         elif args.family == 'manifold':
             files['regression.cpp'] = cpp(state[0], signature).encode()

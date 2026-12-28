@@ -196,3 +196,41 @@ jobs:
           python -m pip install --only-binary=:all: 'bpy==5.3.1'
           python -m pip install --no-deps .
           python -I tools/cross_version.py
+  reflection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Compare the mirror regression across exactly one upstream change
+        run: |
+          git init "$RUNNER_TEMP/manifold"
+          git -C "$RUNNER_TEMP/manifold" fetch --depth=1 https://github.com/elalish/manifold.git d62e3b0979a3888b0d077b01728ed809aa879204 422ab6fcee0d535da1a6928f7a5ef81b009f43cb
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/old" d62e3b0979a3888b0d077b01728ed809aa879204
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/new" 422ab6fcee0d535da1a6928f7a5ef81b009f43cb
+          for tree in old new; do
+            tools/native/build.sh "$RUNNER_TEMP/$tree" "$tree" mirror
+            ./"$tree"/mirror --original
+          done
+          old/mirror --primitive sphere32 > sphere.obj
+          python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --budget 48 --pairs --out smaller
+          python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --pairs --replay smaller/trace.json
+          for tree in old new; do
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" smaller/regression.cpp "$tree/libmanifold.a" -o test-mirror
+            expected=0
+            if [ "$tree" = old ]; then expected=1; fi
+            result=0
+            ./test-mirror || result=$?
+            echo "$tree mirror exit $result"
+            test "$result" = "$expected"
+          done
+      - name: Exercise the held-out geometry panel on Linux
+        run: |
+          git init "$RUNNER_TEMP/meshoptimizer"
+          git -C "$RUNNER_TEMP/meshoptimizer" fetch --depth=1 https://github.com/zeux/meshoptimizer.git 6daea4695c48338363b08022d2fb15deaef6ac09
+          git -C "$RUNNER_TEMP/meshoptimizer" checkout --detach FETCH_HEAD
+          src="$RUNNER_TEMP/meshoptimizer/src"
+          c++ -std=c++17 -O2 -ffp-contract=off -I"$src" benchmarks/meshopt.cpp "$src/simplifier.cpp" -o meshopt
+          python3 -m benchmarks.reflection old/mirror new/mirror meshopt comparisons
+          python3 -m benchmarks.summary comparisons

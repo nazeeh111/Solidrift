@@ -10,8 +10,8 @@
 
 int main() {
   size_t nv, nf, target;
-  if (!(std::cin >> nv >> nf >> target) || nv < 4 || nv > 256 || nf < 4 ||
-      nf > 256 || target < 4 || target >= nf) return 2;
+  if (!(std::cin >> nv >> nf >> target) || nv < 4 || nv > 258 || nf < 4 ||
+      nf > 512 || target < 4 || target >= nf) return 2;
   std::vector<float> vertices(3 * nv);
   std::vector<unsigned int> indices(3 * nf), reduced(3 * nf);
   for (float& x : vertices)

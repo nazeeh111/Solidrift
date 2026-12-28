@@ -14,7 +14,7 @@ def measure(binary, operation, mesh):
                          check=True, timeout=10).stdout.split()
     if 'invalid' in raw or 'error' in raw:
         return None
-    if len(raw) != (6 if operation == 'warp' else 5):
+    if len(raw) != (6 if operation in ('warp', 'mirror') else 5):
         raise ValueError('unexpected operation response')
     return list(map(float, raw))
 
@@ -25,6 +25,10 @@ def retained(operation, mesh, observation):
     v, n, *details = observation
     if n != len(mesh.faces) or not math.isclose(v, volume(mesh), rel_tol=1e-8):
         return False
+    if operation == 'mirror':
+        before, after, conflicts, wrong = details
+        return (before == len(mesh.vertices) and after > before and
+                0 < conflicts <= min(before, after-before) and conflicts <= wrong <= after)
     if operation.startswith('hull'):
         status, count, result = details
         wrong = result < 0 if operation == 'hull' else 0 < result < .5 * v
@@ -40,6 +44,9 @@ def healthy(op, mesh, obs):
     v, n, *details = obs
     if not math.isclose(v, volume(mesh), rel_tol=1e-8) or n != len(mesh.faces):
         return False
+    if op == 'mirror':
+        before, after, conflicts, wrong = details
+        return before == after == len(mesh.vertices) and conflicts == wrong == 0
     if op.startswith('hull'):
         status, count, result = details
         return status == 0 and count > 0 and result >= .99999999 * v
@@ -51,7 +58,7 @@ def healthy(op, mesh, obs):
 def prepare(mesh, operation, affected, control):
     if not mesh.valid():
         raise ValueError('invalid operation input')
-    if operation not in ('warp', 'hull'):
+    if operation not in ('warp', 'hull', 'mirror'):
         raise ValueError('unknown operation')
     observed = measure(affected, operation, mesh)
     if operation == 'hull' and observed and observed[-1] > 0:
@@ -75,6 +82,25 @@ def cpp(mesh, signature):
         return ',\n      '.join(', '.join(map(str, row)) for row in items)
 
     op = signature['operation']
+    if op == 'mirror':
+        prelude = Path(__file__).with_name('mirror.hpp').read_text(encoding='utf-8')
+        return prelude + f'''
+// Exit 1 for conflicting reflected normals, 0 for a correct reflection, 2 otherwise.
+int main() {{
+  manifold::MeshGL64 mesh;
+  mesh.numProp = 3;
+  mesh.vertProperties = {{
+      {rows(mesh.vertices)}}};
+  mesh.triVerts = {{
+      {rows(mesh.faces)}}};
+  const manifold::Manifold source(mesh);
+  Observation result;
+  if (!reflect(source, mesh, result) || !near(source.Volume(), {volume(mesh)!r})) return 2;
+  std::cout << result.input << " -> " << result.output << " vertices, "
+            << result.conflicts << " conflicting positions" << std::endl;
+  return result.stable() ? 0 : result.defect() ? 1 : 2;
+}}
+'''
     if op == 'warp':
         check = """  const auto full = source.CalculateNormals(90).SmoothByNormals();
   const auto warped = full.Warp([](vec3& p) { p.x *= 2; });
