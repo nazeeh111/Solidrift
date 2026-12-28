@@ -83,7 +83,7 @@ jobs:
           python -I tests/check_export.py examples/omission
   manifold:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -127,9 +127,10 @@ jobs:
               --location --max-filesize 1048576 --max-time 30 \
               "https://github.com/user-attachments/files/$1/$2.txt" -o "$RUNNER_TEMP/$2.obj"
           }
-          if [ -f "$fixture" ] && fetch_obj 28500262 a && fetch_obj 28500263 b; then
+          if [ -s "$fixture" ] && fetch_obj 28500262 a && fetch_obj 28500263 b; then
             python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest --pair \
               "$RUNNER_TEMP/a.obj" "$RUNNER_TEMP/b.obj" old/roundtrip fixed/roundtrip
+            python3 -u -m tools.reduce1744 "$RUNNER_TEMP/a.obj" "$RUNNER_TEMP/b.obj" old/roundtrip fixed/roundtrip
           else
             echo "::warning::One or more original 1744 operands unavailable."
           fi

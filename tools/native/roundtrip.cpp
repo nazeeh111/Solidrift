@@ -1,5 +1,5 @@
-// Historical OBJ pipeline. Reads exactly two bounded OBJ payloads from stdin.
-// The Python caller checks both operand geometries before issuing this request.
+// Read two length-prefixed OBJ operands. Native surfaces on stdout are consumed
+// by the local oracle. They are never published by the original-issue job.
 #include <manifold/manifold.h>
 #include <iomanip>
 #include <iostream>
@@ -24,7 +24,18 @@ void describe(const Manifold& m) {
             << m.NumTri() << " " << m.Volume() << "\n";
 }
 
-int main() {
+void boundary(const Manifold& m) {
+  const auto mesh = m.GetMeshGL64();
+  for (size_t f = 0; f < mesh.triVerts.size(); f += 3) {
+    for (size_t c = 0; c < 3; ++c) {
+      const auto i = mesh.triVerts[f + c] * mesh.numProp;
+      for (size_t j = 0; j < 3; ++j) std::cout << mesh.vertProperties[i + j] << " ";
+    }
+    std::cout << "\n";
+  }
+}
+
+int main(int argc, char** argv) {
   Manifold a, b;
   if (!read(a) || !read(b)) return 2;
   const Manifold c = a ^ b;
@@ -32,6 +43,12 @@ int main() {
   if (!c.WriteOBJ(obj)) return 3;
   const Manifold d = Manifold::ReadOBJ(obj);
   std::cout << std::setprecision(17);
-  for (const auto* m : {static_cast<const Manifold*>(&a),
-                        static_cast<const Manifold*>(&b), &c, &d}) describe(*m);
+  describe(a);
+  describe(b);
+  describe(c);
+  describe(d);
+  if (argc == 2 && std::string(argv[1]) == "--boundary") {
+    boundary(c);
+    boundary(d);
+  }
 }
