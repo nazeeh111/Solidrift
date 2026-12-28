@@ -7,7 +7,7 @@ from pathlib import Path
 from solidrift.defects import canopy, volume
 from solidrift.roundtrip import defect, faces, obj, read_pair, stable, verify_measurements
 from solidrift.shrink import audit, digest, replay, search
-from tools.check_witness import certificate, neighbors
+from tools.check_witness import certificate, double_neighbors, neighbors
 
 
 class TestRoundtrip(unittest.TestCase):
@@ -90,3 +90,15 @@ class TestRoundtrip(unittest.TestCase):
                     metric['c'][target] = 123
                 with self.assertRaises(ValueError):
                     verify_measurements((m,m), [data,data], wrong, 'old', 'fixed')
+
+    def test_independent_pairs(self):
+        folder = Path(__file__).resolve().parents[1]/'examples'
+        expected = json.loads((folder/'pair-audits.json').read_text())
+        for name in ('omission', 'diagonal', 'warp', 'hull'):
+            report = json.loads((folder/name/'trace.json').read_text())
+            pair = tuple((tuple(map(tuple, m['vertices'])), tuple(map(tuple, m['faces'])))
+                         for m in report['witness'])
+            moves = list(double_neighbors(pair))
+            self.assertEqual(len(moves), sum(expected[name].values()))
+            self.assertEqual(sum(not all(map(certificate, c)) for e, c in moves),
+                             expected[name]['invalid'])

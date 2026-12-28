@@ -7,7 +7,7 @@ from solidrift.artifact import capture
 from solidrift.defects import blender_case, blender_oracle
 from solidrift.io import MAX_INPUT_BYTES
 from solidrift.roundtrip import prepare
-from solidrift.shrink import Mesh, audit, digest, replay, search, size, verified_state
+from solidrift.shrink import audit, size, verified_state
 
 
 def main(case, *args):
@@ -26,13 +26,9 @@ def main(case, *args):
     state, _ = verified_state(start, trace, signature, oracle)
     extra = audit(state, oracle, pairs=True)
     print('pair check', case, size(state), json.dumps(extra), flush=True)
-    if not extra['minimal']:
-        final, report = search(state, signature, oracle, budget=30000, pairs=True)
-        report['audit'] = audit(final, oracle, pairs=True)
-        replay(state, report, signature, oracle, pairs=True)
-        for step in report['steps']:
-            print('pair extension', case, json.dumps(step), flush=True)
-        print('pair endpoint', case, size(final), digest(final), json.dumps(report['audit']))
+    record = json.loads((root.parent/'pair-audits.json').read_bytes())
+    if not extra['minimal'] or extra['pairs'] != record[case]:
+        raise ValueError('pairwise audit disagrees with the recorded result')
 
 
 if __name__ == '__main__':

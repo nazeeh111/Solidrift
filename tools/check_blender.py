@@ -26,7 +26,7 @@ def main():
             raise ValueError('input volume disagreement')
         return verdict == 'omission'
 
-    verify(state, omitted, trace['audit']['checked'])
+    verify(state, omitted, trace['audit']['checked'], 'omission')
     if counts != (len(bpy.data.objects), len(bpy.data.meshes)):
         raise ValueError('leaked Blender data')
 

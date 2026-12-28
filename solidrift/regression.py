@@ -10,7 +10,7 @@ from .defects import (blender_case, blender_oracle, canopy, flip_signature,
 from . import operations, roundtrip
 from .artifact import capture
 from .io import MAX_INPUT_BYTES, atomic_json, parse_report, parse_obj, read_input
-from .shrink import (Mesh, audit, proposals, search, size, verified_state,
+from .shrink import (Mesh, SINGLE, PAIRS, audit, proposals, search, size, verified_state,
                      with_spread, with_subsets)
 
 
@@ -157,7 +157,12 @@ def execute(parser, args):
             report = parse_report(capture(args.replay))
             if report.get('allow_hulls', False) != (generator is not proposals):
                 raise ValueError('permitted edits differ from the trace')
-            state, result = verified_state(start, report, signature, oracle, pairs=args.pairs)
+            extend = args.pairs and report['criterion'] == SINGLE
+            state, result = verified_state(start, report, signature, oracle,
+                                           pairs=args.pairs and not extend)
+            if extend:
+                result = audit(state, oracle, pairs=True)
+                report.update(criterion=PAIRS, audit=result)
             if args.family == 'roundtrip':
                 roundtrip.verify_measurements(state, raw, report, args.engine, args.control)
             if not args.out:

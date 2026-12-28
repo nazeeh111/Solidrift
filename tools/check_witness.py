@@ -8,7 +8,7 @@ from collections import Counter
 from functools import lru_cache
 from fractions import Fraction
 import hashlib
-from itertools import combinations
+from itertools import combinations, product
 import json
 import math
 from pathlib import Path
@@ -131,20 +131,48 @@ def neighbors(pair):
                 yield (side, i, j), pair[:side]+(new,)+pair[side+1:]
 
 
-def verify(pair, predicate, expected):
+def double_neighbors(pair):
+    # Choose two distinct *undirected* edges first, then enumerate all four
+    # orientations. Apply moves by projecting original faces in one pass.
+    edges = sorted({((s, a), (s, b))
+                    for s, (_, faces) in enumerate(pair)
+                    for face in faces for a, b in combinations(sorted(face), 2)})
+    for x, y in combinations(edges, 2):
+        if set(x) & set(y):
+            continue
+        for first, second in product((x, x[::-1]), (y, y[::-1])):
+            mapping = dict((first, second))
+            candidate = []
+            for s, (v, f) in enumerate(pair):
+                kept = [i for i in range(len(v)) if (s, i) not in mapping]
+                if len(kept) == len(v):
+                    candidate.append((v, f))
+                    continue
+                index = {old: i for i, old in enumerate(kept)}
+                remap = [index[mapping.get((s, i), (s, i))[1]] for i in range(len(v))]
+                faces = [tuple(remap[k] for k in face) for face in f]
+                candidate.append((tuple(v[i] for i in kept),
+                                  tuple(face for face in faces if len(set(face)) == 3)))
+            yield (first, second), tuple(candidate)
+
+
+def verify(pair, predicate, expected, case):
     if not all(map(certificate, pair)) or not predicate(pair):
         raise ValueError('failed independent initial check')
-    counts = Counter()
-    for edge, candidate in neighbors(pair):
-        if not all(map(certificate, candidate)):
-            counts['invalid'] += 1
-        elif predicate(candidate):
-            raise ValueError(f'smaller witness from {edge}')
-        else:
-            counts['changed'] += 1
-    if counts != expected:
-        raise ValueError((counts, expected))
-    print('independent audit', [len(f) for _, f in pair], dict(counts))
+    path = Path(__file__).resolve().parents[1]/'examples/pair-audits.json'
+    paired = json.loads(path.read_bytes())[case]
+    for generator, target in ((neighbors, expected), (double_neighbors, paired)):
+        counts = Counter()
+        for edge, candidate in generator(pair):
+            if not all(map(certificate, candidate)):
+                counts['invalid'] += 1
+            elif predicate(candidate):
+                raise ValueError(f'smaller witness from {edge}')
+            else:
+                counts['changed'] += 1
+        print('independent audit', case, generator.__name__, dict(counts), flush=True)
+        if counts != target:
+            raise ValueError((counts, target))
 
 
 def encoded(mesh, hints):
@@ -209,7 +237,7 @@ def check_roundtrip(directory, affected, fixed):
         return (u[2] == v[2] == c[2] and math.isclose(u[3], c[3], rel_tol=1e-8)
                 and math.isclose(u[3], v[3], rel_tol=1e-10))
 
-    verify(tuple(pair), reproduces, witness['audit']['checked'])
+    verify(tuple(pair), reproduces, witness['audit']['checked'], 'issue1744')
 
 
 if __name__ == '__main__':
