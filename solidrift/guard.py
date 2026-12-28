@@ -1,5 +1,6 @@
 """Independent stdlib review; exact rational arithmetic, not a formal certificate."""
 from fractions import Fraction as Q
+from functools import lru_cache
 from collections import defaultdict
 import math
 
@@ -83,9 +84,41 @@ def _scaled(vertices):
     return [tuple(n * (scale // d) for n, d in p) for p in ratios], scale
 
 
+@lru_cache(maxsize=8192)
+def _contact(left, right, shared, first_normal, second_normal):
+    """Exact contact in scaled coordinates, reused across nearby candidates.
+
+    Keys include the allowed shared simplex. Identical positions alone do
+    not imply shared indices. Only immutable scaled values enter this cache.
+    The caller converts any reported location back to its own model units.
+    """
+    if len(shared) == 2 and any(cross(first_normal, second_normal)):
+        # Distinct planes meet along a common edge line. Each triangle
+        # intersects that line in exactly the shared segment.
+        return ()
+    points, kind = tri_intersection(left, right, first_normal, second_normal)
+    illegal = sorted(p for p in points if not on_allowed(p, shared))
+    return (kind, tuple(illegal[:2])) if illegal else ()
+
+
+def _box_pairs(boxes):
+    """Conservative sweep in x, retaining all boundary contacts."""
+    order = sorted(range(len(boxes)), key=lambda i: boxes[i][0][0])
+    active = []
+    for i in order:
+        x, y, z = boxes[i]
+        active = [j for j in active if boxes[j][0][1] >= x[0]]
+        for j in active:
+            _, a, b = boxes[j]
+            if y[1] < a[0] or a[1] < y[0] or z[1] < b[0] or b[1] < z[0]:
+                continue
+            yield (j, i) if j < i else (i, j)
+        active.append(i)
+
+
 def inspect(vertices,faces):
     vv,scale=_scaled(vertices)
-    tt=[[vv[i] for i in f] for f in faces]
+    tt=[tuple(vv[i] for i in f) for f in faces]
     edges=defaultdict(list); links=defaultdict(list)
     for fi,f in enumerate(faces):
         for a,b in zip(f,f[1:]+f[:1]):edges[tuple(sorted((a,b)))].append((a,b,fi))
@@ -105,22 +138,17 @@ def inspect(vertices,faces):
     degenerate = [i for i,n in enumerate(normals) if not any(n)]
     boxes = [[(min(c), max(c)) for c in zip(*t)] for t in tt]
     intersections = []
-    for i,a in enumerate(tt):
-        if not any(normals[i]):continue
-        for j in range(i+1,len(tt)):
-            if not any(normals[j]):continue
-            if any(hi < lo2 or hi2 < lo for (lo,hi),(lo2,hi2) in zip(boxes[i],boxes[j])):
-                continue  # touching boxes still need an exact test
-            shared = [vv[s] for s in set(faces[i]) & set(faces[j])]
-            if len(shared) == 2 and any(cross(normals[i], normals[j])):
-                # Distinct planes meet on the shared edge line. Each
-                # nondegenerate triangle meets that line only on its edge.
-                continue
-            points,kind=tri_intersection(a,tt[j],normals[i],normals[j])
-            illegal=sorted(p for p in points if not on_allowed(p,shared))
-            if illegal:
-                locations = [[str(Q(x,scale)) for x in p] for p in illegal[:2]]
-                intersections.append(dict(pair=[i,j],kind=kind,point=locations))
+    indices = [set(face) for face in faces]
+    for i, j in _box_pairs(boxes):
+        if not any(normals[i]) or not any(normals[j]):
+            continue
+        shared = tuple(vv[k] for k in indices[i] & indices[j])
+        contact = _contact(tt[i], tt[j], shared, normals[i], normals[j])
+        if contact:
+            kind, points = contact
+            locations = [[str(Q(x,scale)) for x in p] for p in points]
+            intersections.append(dict(pair=[i,j],kind=kind,point=locations))
+    intersections.sort(key=lambda item: item['pair'])
     o=vv[0]
     divisor=6*scale**3
     terms=[Q(dot(sub(t[0],o), cross(sub(t[1],o),sub(t[2],o))), divisor) for t in tt]

@@ -51,7 +51,7 @@ def confirm(args, op, mesh):
 
 
 def compare(args, op, mesh, method, tick=None):
-    gate._cached.cache_clear()
+    gate.clear_cache()
     start = time.monotonic()
     state = (mesh,)
     evaluations = Counter()

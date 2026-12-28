@@ -3,7 +3,6 @@ import argparse
 import json
 import platform
 from pathlib import Path
-import resource
 import statistics
 import time
 
@@ -20,11 +19,15 @@ PASSES = 3
 
 
 def cpu():
+    # Unix is needed to collect timings, never to inspect the stored data.
+    import resource
     children = resource.getrusage(resource.RUSAGE_CHILDREN)
     return time.process_time_ns()//1000 + round((children.ru_utime+children.ru_stime)*1_000_000)
 
 
 def paths(panel):
+    if panel not in ('barrel', 'models'):
+        raise ValueError('unknown timing panel')
     subdir = 'models/runs' if panel == 'models' else 'barrel'
     return sorted((ROOT/subdir).glob('*.json'))
 
@@ -58,7 +61,7 @@ def measure(args):
                 for reference in runs[offset:]+runs[:offset]:
                     method = reference['method']
                     label = (path.name, repetition, method)
-                    gate._cached.cache_clear()
+                    gate.clear_cache()
                     marks = []
                     def tick():
                         marks.append(cpu()-start)
@@ -82,6 +85,13 @@ def measure(args):
 
 def summarize(folder, panel):
     from collections import defaultdict
+    host = json.loads((folder/'host.json').read_bytes())
+    if (host['passes'] != PASSES or host['limits_us'] != list(LIMITS)
+            or not all(isinstance(host[k], str) and host[k] for k in ('python', 'os', 'arch'))):
+        raise ValueError('missing host or inconsistent CPU protocol')
+    expected = {path.name for name in ('barrel', 'models') for path in paths(name)}
+    if len(expected) != 11 or expected | {'host.json'} != {p.name for p in folder.glob('*.json')}:
+        raise ValueError('incomplete or unexpected CPU panel')
     samples = defaultdict(list)
     for path in paths(panel):
         record = json.loads(path.read_bytes())
@@ -90,8 +100,8 @@ def summarize(folder, panel):
             raise ValueError('mismatched source or methods')
         for row in record['runs']:
             marks = cost['cpu_us'][row['method']]
-            if len(marks) != PASSES or not all(len(t) == row['trials'] and t == sorted(t)
-                     and all(type(x) is int and x >= 0 for x in t) for t in marks):
+            if len(marks) != PASSES or not all(isinstance(t, list) and len(t) == row['trials']
+                     and all(type(x) is int and x > 0 for x in t) and t == sorted(t) for t in marks):
                 raise ValueError('incomplete or unordered time trace')
             sizes = [record['initial']] + row['curve']
             for budget in LIMITS:
