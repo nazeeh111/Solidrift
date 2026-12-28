@@ -7,8 +7,11 @@ import argparse
 from collections import defaultdict
 import hashlib
 import json
+import math
+import subprocess
 from pathlib import Path
 
+from solidrift.artifact import capture
 from solidrift.defects import ingest, membership
 from solidrift.guard import check_exact
 from solidrift.io import MAX_INPUT_BYTES, parse_obj
@@ -84,18 +87,48 @@ def compare(raw, before, fixed):
     return result
 
 
+def original_pair(files, engines):
+    measurements = {}
+    payload = bytearray()
+    for label, path in zip(('a', 'b'), files):
+        data = capture(path, MAX_INPUT_BYTES)
+        mesh = Mesh.read(parse_obj(data, binary64=True, max_faces=512)[0])
+        measurements[label] = dict(sha256=hashlib.sha256(data).hexdigest(), **inspect(mesh))
+        payload.extend(f'{len(data)}\n'.encode() + data)
+    if not all(m['valid'] for m in measurements.values()):
+        return measurements
+    for label, exe in zip(('affected', 'control'), engines):
+        lines = subprocess.check_output([str(Path(exe).resolve())], input=payload,
+                                        timeout=30).decode('ascii').splitlines()
+        if len(lines) != 4:
+            raise ValueError('unexpected roundtrip response')
+        result = {}
+        for name, line in zip(('a', 'b', 'c', 'd'), lines):
+            status, vertices, faces, value = line.split()
+            if not math.isfinite(float(value)):
+                raise ValueError('nonfinite operation')
+            result[name] = dict(status=int(status), vertices=int(vertices),
+                                faces=int(faces), volume=float(value))
+        result['delta'] = result['d']['volume'] - result['c']['volume']
+        measurements[label] = result
+    return measurements
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('file', type=Path)
     parser.add_argument('before')
     parser.add_argument('fixed')
     parser.add_argument('--sha256', help='expected input identity')
+    parser.add_argument('--pair', nargs=4, metavar=('A', 'B', 'OLD_PIPELINE', 'FIXED_PIPELINE'))
     args = parser.parse_args()
-    with args.file.open('rb') as f:
-        data = f.read(MAX_INPUT_BYTES + 1)
+    data = capture(args.file, MAX_INPUT_BYTES)
     if args.sha256 and hashlib.sha256(data).hexdigest() != args.sha256:
         parser.error('attachment changed')
     print('attachment inspection', json.dumps(compare(data, args.before, args.fixed), sort_keys=True))
+    if args.pair:
+        pair = original_pair(args.pair[:2], args.pair[2:])
+        print('operand inspection', json.dumps(pair, sort_keys=True))
 
 
 if __name__ == '__main__':

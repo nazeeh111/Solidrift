@@ -114,7 +114,22 @@ jobs:
           if curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
               --location --max-filesize 1048576 --max-time 30 \
               'https://github.com/user-attachments/files/28500261/c.txt' -o "$fixture"; then
-            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest
+            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest --sha256 1f3096f5714300a3c0c9bc84ba91fdffaed9247b3e0ac4aa9210aa86d4288dd5
           else
             echo "::warning::Original 1744 attachment unavailable. Only the generated control was tested."
+          fi
+          for pair in "before old" "after fixed"; do
+            set -- $pair
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" tools/native/roundtrip.cpp "$2/libmanifold.a" -o "$2/roundtrip"
+          done
+          fetch_obj() {
+            curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
+              --location --max-filesize 1048576 --max-time 30 \
+              "https://github.com/user-attachments/files/$1/$2.txt" -o "$RUNNER_TEMP/$2.obj"
+          }
+          if [ -f "$fixture" ] && fetch_obj 28500262 a && fetch_obj 28500263 b; then
+            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest --pair \
+              "$RUNNER_TEMP/a.obj" "$RUNNER_TEMP/b.obj" old/roundtrip fixed/roundtrip
+          else
+            echo "::warning::One or more original 1744 operands unavailable."
           fi

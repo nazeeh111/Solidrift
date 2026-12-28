@@ -23,7 +23,7 @@ def f32(x):
         raise InputError('coordinates must remain finite in binary32')
     return y
 
-def parse_obj(data, name='operand.obj', *, binary64=False):
+def parse_obj(data, name='operand.obj', *, binary64=False, max_faces=MAX_INPUT_FACES):
     if len(data) > MAX_INPUT_BYTES:
         raise InputError('OBJ exceeds 1 MiB input limit')
     try:
@@ -82,8 +82,8 @@ def parse_obj(data, name='operand.obj', *, binary64=False):
                 if len(set(face)) != 3:
                     raise InputError('face must have three distinct indices')
                 faces.append(face)
-                if len(faces) > MAX_INPUT_FACES:
-                    raise InputError('at most 256 triangles per operand')
+                if len(faces) > max_faces:
+                    raise InputError(f'at most {max_faces} triangles per operand')
             elif kind in metadata:
                 if len(row) < 2:
                     raise InputError('empty metadata record')
