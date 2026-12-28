@@ -9,8 +9,7 @@ import time
 
 from solidrift.guard import cross, dot, sub
 from solidrift.shrink import (contract, digest, edges, length, matching, proposals,
-                              size, chunks, with_subsets, transform)
-from solidrift.subsets import spread
+                              size, chunks, with_subsets, with_spread, transform)
 from .cases import fixtures, measure, retained, surface
 
 LIMIT = 48
@@ -53,12 +52,9 @@ def costs(mesh):
 
 
 def alternatives(state, method, dims):
-    if method == 'spread':
-        for selection in spread(state[0]):
-            yield transform(state, dict(side=0, hull=selection)), dims
-        method = 'guided'
-    if method == 'mixed':
-        for edits in with_subsets(state, {}):
+    if method in ('mixed', 'spread'):
+        generate = with_subsets if method == 'mixed' else with_spread
+        for edits in generate(state, {}):
             yield transform(state, edits), dims
         return
     if method == 'random-hull':

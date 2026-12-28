@@ -31,6 +31,23 @@ The first two numbers in an observation are the native input volume and face cou
 * **ddmin** uses subset and complement partitions on a shortest-edge matching, repartitioning on success and falling back to individual directed edges. It adapts [delta debugging](https://www.st.cs.uni-saarland.de/papers/tse2002/) to closed shells.
 * **qem** orders both endpoint choices by the sum of squared distances to incident planes, recomputed after every success. **batch-qem** tries a matching and splits before the single moves. Both use the same oracle. These are endpoint variants of [quadric simplification](https://www.cs.cmu.edu/~garland/quadrics/quadrics.html).
 * **generator** shrinks ring and sector loop counts using partition deletion, regenerates valid surfaces and falls back to qem. This uses generator information unavailable to a mesh-only reducer. It is inspired by [GReduce](https://arxiv.org/abs/2402.04623), without running that implementation.
-* **guided** uses the default contraction proposals. **spread** adds small convex subsets spaced in normalized coordinates. **random-hull** samples four and five points (seed 1744) before batch-qem. **mixed** is the opt-in released search with two spread proposals, seeded five- and six-point subsets, then guided contractions. Every strategy starts from the same input under the same limit. The generator control alone can generate new vertex positions.
+* **guided** uses the default contraction proposals. **spread** (`--allow-hulls`) adds small convex subsets spaced in normalized coordinates. **random-hull** samples four and five points (seed 1744) before batch-qem. **mixed** (`--mixed-hulls`) is the opt-in released search with two spread proposals, seeded five- and six-point subsets, then guided contractions. Every strategy starts from the same input under the same limit. The generator control alone can generate new vertex positions.
 
 The matched-budget results measure reduction, with no minimality claim for the benchmark endpoints.
+
+## Reading the recorded comparisons
+
+The barrel panel is the last set of eight previously unused meshes. After an incomplete run timed out, the full panel was restarted with 300 seconds per method per input. Earlier panels use 120 seconds. All use the 48-trial limit. Read [the paper](../paper/paper.pdf) for the full table and panel sequence.
+
+| Strategy | Barrel mean remaining | Sum of final faces |
+|---|---:|---:|
+| Spread | 10.40% | 40 |
+| Batched QEM | 11.93% | 42 |
+| Generator | 13.20% | 46 |
+| Mixed | 14.16% | 40 |
+| Default | 14.57% | 44 |
+| Random subset | 19.44% | 54 |
+| Delta debugging | 21.81% | 80 |
+| Single QEM | 51.93% | 266 |
+
+On the earlier rippled panel the generator control scored 9.22% and spread scored 18.23%. All three skewed hulls missed the original negative-volume signature. The follow-up positive deficit signature remained separate. Comparisons apply to these instances on the recorded platform.

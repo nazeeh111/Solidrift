@@ -8,7 +8,7 @@ import subprocess
 from .defects import (blender_case, blender_oracle, canopy, flip_signature,
                       ingest, manifold_oracle, volume)
 from .io import MAX_INPUT_BYTES, atomic_json, load_report, parse_obj, read_input
-from .shrink import Mesh, audit, replay, search, size, proposals, with_subsets
+from .shrink import Mesh, audit, replay, search, size, proposals, with_spread, with_subsets
 
 
 def cpp(mesh, signature):
@@ -126,8 +126,11 @@ def main():
     parser.add_argument('--tolerance', type=float)
     parser.add_argument('--probe', type=float, nargs=3)
     parser.add_argument('--budget', type=int, default=1500)
-    parser.add_argument('--allow-hulls', action='store_true',
-                        help='also permit convex replacement from four to six source vertices')
+    hulls = parser.add_mutually_exclusive_group()
+    hulls.add_argument('--allow-hulls', action='store_true',
+                       help='try spread convex subsets before contractions')
+    hulls.add_argument('--mixed-hulls', action='store_true',
+                       help='try spread and fixed-seed sampled convex subsets')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--out', type=Path)
     mode.add_argument('--replay', type=Path)
@@ -136,14 +139,15 @@ def main():
         if args.out and (args.out.exists() or args.out.is_symlink()):
             raise ValueError('choose a new output directory')
         start, signature, oracle = configure(args)
+        generator = with_subsets if args.mixed_hulls else with_spread if args.allow_hulls else proposals
         if args.replay:
             saved = load_report(args.replay)
-            if saved.get('allow_hulls', False) != args.allow_hulls:
+            if saved.get('allow_hulls', False) != (generator is not proposals):
                 raise ValueError('permitted edits differ from the trace')
             print(json.dumps(replay(start, saved, signature, oracle)))
             return
         state, report = search(start, signature, oracle, args.budget,
-                               with_subsets if args.allow_hulls else proposals)
+                               generator)
         report['audit'] = audit(state, oracle)
         args.out.mkdir()
         if args.family == 'manifold':

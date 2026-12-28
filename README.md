@@ -1,6 +1,28 @@
 # Solidrift
 
-**Shrink a geometry failure without losing the bug.**
+**Shrink a geometry failure and replay every accepted change.**
+
+[Native regression guide](docs/REDUCTION.md) · [Experiments and raw results](benchmarks/README.md) · [Paper](paper/paper.pdf) · [LaTeX source](paper/source.zip)
+
+## Native regressions in 0.2.0
+
+| Reproduction | Input triangles | Reduced | Final single-edge audit |
+|---|---:|---:|---|
+| [Manifold load](examples/diagonal/regression.cpp) on 3.4.1 | 38 | 6 | 8 invalid moves, 10 lost the diagonal and volume signature |
+| [Blender FLOAT union](examples/omission/regression.py) on 5.2.1 LTS | 132 | 16 | 22 invalid moves, 26 lost the fixed-probe signature |
+
+Both tests run without importing Solidrift. Each witness is locally minimal for **one directed edge contraction to an existing endpoint**. The [Manifold case](examples/diagonal/trace.json) is a generated variant inspired by [issue 1744](https://github.com/elalish/manifold/issues/1744). The standalone test fails on 3.4.1 and passes at the merge of #1789. The reporter's OBJ was unavailable for this experiment. The [Blender case](examples/omission/trace.json) retains the same missing point through every accepted step.
+
+With `bpy==5.2.1` installed in Python 3.13, run the following from the repository root.
+
+```sh
+python -m solidrift.regression blender --replay examples/omission/trace.json
+python -m solidrift.regression blender --out new-case
+```
+
+The optional `--allow-hulls` strategy replaces a shell with small convex subsets if the signature survives. On eight held-back generated inputs it averaged **10.40%** of original faces across the first 48 proposals, versus 11.93% for batched quadric simplification, 13.20% for the generator-aware control and 21.81% for the delta debugging variant. The mixed strategy tied the final size. The generator control won on a separate rippled panel. [All panels and exclusions](benchmarks/results) cover two kernel defects. They do not establish a general ranking.
+
+## Earlier intervention workflow
 
 A Boolean union should combine both input solids. On this Manifold regression case, Blender's `FLOAT` solver drops the second region. Solidrift reduces the inputs while retaining that omission, then lifts a small, reversible geometry intervention back to the full model.
 

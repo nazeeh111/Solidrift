@@ -9,7 +9,7 @@ import hashlib
 import json
 import time
 
-from .subsets import hull, mixed
+from .subsets import hull, mixed, spread
 
 from .gate import check_exact
 
@@ -127,6 +127,13 @@ def proposals(state, signature):
             yield [edge]
 
 
+def with_spread(state, signature):
+    for side, mesh in enumerate(state):
+        for indices in spread(mesh):
+            yield {'side': side, 'hull': indices}
+    yield from proposals(state, signature)
+
+
 def with_subsets(state, signature):
     for side, mesh in enumerate(state):
         for indices in mixed(mesh):
@@ -197,7 +204,7 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
             break
         if stop == 'budget':
             break
-    return state, dict(schema_version=1, allow_hulls=generate is with_subsets, criterion='single-directed-endpoint-v1',
+    return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread), criterion='single-directed-endpoint-v1',
                        source=digest(start), signature=signature, budget=budget,
                        trials=trials, counts=dict(counts), steps=steps, stop=stop,
                        witness=[m.data() for m in state])

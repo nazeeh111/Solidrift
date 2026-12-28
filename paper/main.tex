@@ -1,0 +1,232 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+\title{Reducing triangle meshes while preserving a\\measured geometry failure}
+\author{Nazeeh Abdul-Hadi}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A smaller mesh can trigger a different error. We describe a reduction
+procedure that rejects invalid inputs and binds each native observation
+to a geometric feature chosen before search. A generated 38-triangle
+load failure reduces to six triangles. A 132-triangle Boolean union
+reduces to sixteen while still omitting the same probe point. We test all
+18 and 48 directed edge contractions of these witnesses. A second
+experiment compares search orders on generated inputs for two other
+kernel defects. On a final panel of eight inputs, a convex subset strategy
+retains 10.40\% of initial faces averaged over 48 trials, compared with
+11.93\% for batched quadric simplification. The ordering reverses on
+another panel. These are local results for specified builds and predicates.
+\end{abstract}
+
+\section{What must a reduction preserve?}
+Consider an oriented triangle mesh $M=(V,F)$, or an ordered pair of
+such meshes for a Boolean operation. Write $s(M)$ for the total face
+count. The reference measurement used throughout is the signed integral
+\[
+ I(M)=\frac16\sum_{(i,j,k)\in F}
+     (v_i-o)\cdot\big((v_j-o)\times(v_k-o)\big),\qquad o=v_0 .
+\]
+For a closed embedded outward shell this is its volume. We use it only
+as an integral on malformed output. We treat finite stored coordinates
+as exact rationals for the input checks. Decimal input is rounded
+to binary64 for the load test and to binary32 for the Boolean test.
+
+Let $G$ be the input check, $K$ a particular native operation, and
+$P_{\sigma}$ a predicate with fixed signature $\sigma$. An atomic edit
+$e$ can replace the current state $M$ by $N=e(M)$ only when
+\begin{equation}
+ s(N)<s(M),\quad G(N),\quad P_{\sigma}(N,K(N)).
+\end{equation}
+A crash or timeout aborts the run. An empty result cannot substitute
+for either target failure. A step records its current indices and a
+digest of the resulting ordered geometry. Replay reconstructs the
+state and calls the kernel again. Digests identify data and do not
+authenticate a run.
+
+\textbf{Validity.} Each operand must use every vertex, have distinct
+nondegenerate faces, pair each edge in opposite directions and have a
+single cycle as every vertex link. We require one connected shell and
+positive integral. Pairwise triangle intersections must be confined
+to their shared simplex. The checker uses exact plane intersections and
+coplanar projections after bounding-box rejection. This is a conservative
+software test. Nested shells are outside its domain.
+
+\newpage
+\section{Two regression tests}
+\textbf{A changed diagonal at load time.}
+In the discussion of Manifold issue 1744, a contributor isolated a
+sliver in the base of a pyramid~\cite{load}. Our generated example
+subdivides four side triangles twice at their centroids. Its base has
+points $a=(0,0,0)$, $b=(.47,.0025,-.004)$, $c=(1,0,0)$ and
+$d=(.52,-.71,0)$. Loading the mesh with tolerance $.01$ replaces the
+two triangles about $ac$ by the two about $bd$. The magnitude of the
+change is the volume between the triangulations,
+\[
+ D=\tfrac16\left|(b-a)\cdot((c-a)\times(d-a))\right|
+   =0.00047333\ldots .
+\]
+The detector identifies a nonplanar diagonal exchange explaining the
+source error and fixes its four coordinates. Each subsequent successful
+load must produce the same two lost and two gained triangles and the
+same signed error to relative tolerance $10^{-6}$. We require valid
+output and agreement of its integral with native volume to relative
+tolerance $10^{-10}$.
+
+In seven proposals the mesh shrinks from 38 faces to six on version 3.4.1. The standalone
+C++ test measures $0.14277333\ldots$ against $0.1423$. At the merge of
+the decimation change~\cite{decimate}, the native value is $0.1423$.
+This experiment concerns a generated variant. We could not retrieve
+the reporter's original attachment. We do not attribute the reduction
+of that attachment or the original five-point example to this work.
+
+\textbf{An omitted region in a union.}
+We use the Offset3 and Offset4 fixtures from Manifold~\cite{offset} in
+Blender 5.2.1 LTS, build \texttt{9e2066aef7ef}. Given inputs $A,B$,
+write $a=I(A)$, $b=I(B)$, $u=I(K(A,B))$ for the FLOAT union.
+The predicate requires
+\[
+  b\ge1.1a>0,\qquad 0<u<0.9b,\qquad |u-a|\le10^{-5}b .
+\]
+Additionally the point $(0,40,10)$ must be outside $A$, inside $B$ and
+outside the result. Three integer ray directions must agree in parity.
+Boundary hits are inconclusive. We observe a missing point together
+with the integral discrepancy. Neither measurement proves a particular
+internal cause. The 132 faces reduce to 16 in 28 accepted batches out of
+368 proposals. The final integrals are approximately 1343.750, 3219.046
+and 1343.749. A separate Python script uses the nearest surface normal at the probe as a second diagnostic on this case.
+
+\textbf{Local audit.}
+For every final directed edge we identify its source with its target,
+drop collapsed faces and recheck (1). The load example yields eight
+invalid and ten nonmatching candidates. Three of the ten go empty.
+An independent checker decomposes the five-point surface into two
+tetrahedra sharing a base and checks the ten valid neighbors directly.
+The union yields 22 invalid and 26 nonmatching candidates. Thus neither
+witness admits one more such contraction. Other placements, edit
+sequences and simultaneous moves can have different minima.
+
+\newpage
+\section{Search orders and comparisons}
+The default proposals are matchings of directed edges. All endpoints
+are distinct within a matching. A contraction retains the destination
+coordinate, compacts surviving indices in order and removes two faces
+per edge. We prioritize low-valence sources and short edges, avoid
+deleting required patch points and discount distances far from a fixed
+probe. Failed matchings are split. Individual choices follow. Accepted
+states restart the search. Strict descent bounds the number of successes.
+
+For an optional larger edit, normalize each axis by its range, start at
+an axial extreme and iteratively add the vertex farthest from its nearest
+selected neighbor. The \emph{spread} strategy tries the convex boundary
+of four and five selected points in their original coordinates. Enumerate
+triples and retain those with all other points strictly on one side.
+Orient outward and reject coplanar ambiguity. The \emph{mixed} strategy
+tries the first two spread proposals then samples five and six points,
+seed 1744. Both fall back to the default search. These replacements
+can remove concavities or handles. They require explicit permission and
+are excluded from the single-edge minimality statement.
+
+\textbf{Controls.} Our delta debugging variant~\cite{dd} partitions
+a shortest-edge matching, tries subsets and complements, and falls back
+to individual directed edges. Quadric error metrics (QEM)~\cite{qem}
+rank endpoint moves by summed squared distances to incident planes.
+We rebuild the planes after a success. Batched QEM also tries matchings
+and their subdivisions. A generator-aware control uses partition
+deletion on loop-count increments, then singles ordered by QEM.
+This draws on the generator-trace idea of Ren et al.~\cite{gr}. We did
+not run their implementation. A random control samples four and five
+points with seed 1744 before batched QEM.
+
+\textbf{Other failures.} We chose a Manifold revision preceding fixes
+for precision in convex hulls and stale tangents after warping
+(\texttt{382a81fb}) and used version 4.0.0 as control~\cite{hull,warp}.
+All trials require successful ingestion with unchanged face count and
+volume agreement to $10^{-8}$ relative error. Thin shells trigger
+a nonempty hull with negative volume. In the last two panels we also
+admit a separate branch for positive volume below half the input
+volume. The branch cannot switch. In the other operation we smooth by
+normals and stretch $x$ by two. The nonempty tangent array retains
+its length. The volume doubles but refinement by four increases it
+by more than $0.1\%$. We check the expected opposite behavior on the
+control build at source and final state.
+
+\textbf{Budget.} Each method receives 48 proposals per input.
+An invalid proposal consumes a trial without a native call. For input
+$i$, let $s_{it}$ be the best size after trial $t$, carried forward on
+early exhaustion. For $n$ inputs our percentage score is
+\[
+ R=\frac{100}{48n}\sum_{i=1}^n\sum_{t=1}^{48}
+       \frac{s_{it}}{s_{i0}} .
+\]
+Lower values reward early shrinkage. The budget bounds trials and native
+calls, without equalizing elapsed time or preprocessing.
+
+\newpage
+\section{Results and limits}
+\begin{center}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{4}{c}{Mean remaining faces $R$ (\%)} & Final panel\\
+\cmidrule(lr){2-5}
+Method & Initial & Skewed & Rippled & Barrel & Total faces\\
+\midrule
+Delta debugging & 19.24 & 12.03 & 21.43 & 21.81 & 80\\
+Single QEM & 45.54 & 47.16 & 55.60 & 51.93 & 266\\
+Batched QEM & 13.32 & 7.60 & 10.67 & 11.93 & 42\\
+Generator & 17.18 & 7.81 & 9.22 & 13.20 & 46\\
+Default & 14.89 & 7.47 & 17.10 & 14.57 & 44\\
+Random subset & -- & 6.00 & 12.68 & 19.44 & 54\\
+Spread & -- & 6.00 & 18.23 & 10.40 & 40\\
+Mixed & -- & -- & -- & 14.16 & 40\\
+\bottomrule
+\end{tabular}
+\end{center}
+The panel sizes are 6, 3, 8 and 8 matching inputs. Dashes denote methods
+not evaluated in that panel. The right column sums endpoint sizes after
+the same budget. In the barrel panel, spread reaches six triangles for
+each hull and four for each warp. Mixed ties its endpoint sum but
+shrinks more slowly. Batched QEM finishes just two faces behind.
+On rippled inputs the generator control wins and spread leaves 106
+faces on one hull. The results give no universal ranking.
+
+The families are separate from the development examples. The panels
+use related generated meshes within each family. We introduced spread
+after the initial panel, retained three excluded skewed hulls in the
+records, then separated positive deficits from negative volumes. Mixed
+was added after seeing the rippled results. Barrel inputs were held
+back during those choices. The table reports every strategy tried
+on that panel. The best method was identified from these measurements.
+These are descriptive comparisons without an estimate of population
+uncertainty.
+
+The first barrel attempt hit a 120-second guard and was discarded.
+The complete rerun allowed 300 seconds per method and input. Other
+panels used 120 seconds. Timings are sensitive to shared validity caches
+and host load. Serial builds used Apple clang 21 on arm64 with floating
+point contraction disabled. The supplementary code and trial curves
+are available in the \href{https://github.com/nazeeh111/Solidrift/tree/v0.2.0/benchmarks}{versioned benchmark archive}.
+No upstream adoption is inferred.
+
+\begingroup\footnotesize
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\bibitem{load} ofmetal et al. \href{https://github.com/elalish/manifold/issues/1744}{Incorrect mesh simplification}. Manifold issue 1744, 2026. See zmerlynn's example.
+\bibitem{decimate} Manifold contributors. \href{https://github.com/elalish/manifold/pull/1789}{Improved decimation}. Change 1789, merge \texttt{969b1417}, 2026.
+\bibitem{offset} Manifold contributors. \href{https://github.com/elalish/manifold/tree/761661c15bacb6c8459d682c715de84591d51774/test/models}{Regression models}, revision \texttt{761661c1}. Apache License 2.0.
+\bibitem{dd} A. Zeller and R. Hildebrandt. \href{https://www.st.cs.uni-saarland.de/papers/tse2002/}{Simplifying and isolating failure-inducing input}. IEEE Trans. Software Eng. 28(2), 183--200, 2002.
+\bibitem{qem} M. Garland and P. S. Heckbert. \href{https://www.cs.cmu.edu/~garland/quadrics/quadrics.html}{Surface simplification using quadric error metrics}. SIGGRAPH, 209--216, 1997.
+\bibitem{gr} L. Ren et al. \href{https://arxiv.org/abs/2402.04623v3}{Validity-preserving delta debugging via generator trace reduction}. arXiv:2402.04623v3, 2024.
+\bibitem{hull} Manifold contributors. \href{https://github.com/elalish/manifold/commit/1b748f68fd658e0e499b7fb9e537bb5ffce56bed}{Honor Manifold precision in QuickHull}. Change 2156, 2026.
+\bibitem{warp} Manifold contributors. \href{https://github.com/elalish/manifold/commit/6cd846329ccc311f53c8c7d305942a84837ed10e}{Clear stale smoothing tangents and normals after Warp}. Change 2189, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

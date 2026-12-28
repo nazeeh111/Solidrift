@@ -39,7 +39,7 @@ Every accepted step records edits and the new geometry digest. Replay reruns the
 
 ## Optional convex replacements
 
-Pass `--allow-hulls` on both the search and replay commands to allow the mixed strategy. It samples four to six vertices of one input shell and constructs the outward supporting triangles from exact integer determinants. It skips any four coplanar points and rejects unused, interior or duplicated vertices. The entire proposed replacement must shrink the mesh, pass validity and reproduce the same signature. This move can erase concavities and handles. The default command preserves the narrower edge-only search. The final audit still covers only single directed edges.
+Pass `--allow-hulls` on both the search and replay commands to enable spread selection. It chooses four or five well-separated vertices using distances normalized by axis range. Alternatively use `--mixed-hulls` for two spread proposals followed by fixed-seed subsets. Each move takes four to six vertices of one input shell and constructs the outward supporting triangles from exact integer determinants. It skips any four coplanar points and rejects unused, interior or duplicated vertices. The entire proposed replacement must shrink the mesh, pass validity and reproduce the same signature. This move can erase concavities and handles. The default command preserves the narrower edge-only search. The final audit still covers only single directed edges.
 
 ## Published results
 
