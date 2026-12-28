@@ -126,10 +126,12 @@ def arguments(parser):
     parser.add_argument('--control', type=Path, help='trusted native executable for the control build')
     parser.add_argument('--tolerance', type=float)
     parser.add_argument('--probe', type=float, nargs=3)
-    parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip or multistart, 1500 otherwise)')
+    parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip, joint or multistart, 1500 otherwise)')
     parser.add_argument('--pairs', action='store_true',
                         help='also search and audit all disjoint pairs of directed edges')
     hulls = parser.add_mutually_exclusive_group()
+    hulls.add_argument('--joint-hulls', action='store_true',
+                       help='use a pilot descent to propose two tetrahedra jointly (Blender)')
     hulls.add_argument('--multistart', action='store_true',
                        help='compare independent endpoint orders within one budget')
     hulls.add_argument('--allow-hulls', action='store_true',
@@ -143,6 +145,8 @@ def arguments(parser):
 def execute(parser, args):
     if not args.out and not args.replay:
         parser.error('provide --out NEW_DIRECTORY or --replay TRACE')
+    if args.joint_hulls and args.family != 'blender':
+        parser.error('joint tetrahedra require the Blender probe')
     if args.replay and args.multistart:
         parser.error('replay takes the selected edits directly from the trace')
     if args.replay and args.budget is not None:
@@ -164,7 +168,7 @@ def execute(parser, args):
                 raise ValueError('permitted edits differ from the trace')
             extend = args.pairs and report['criterion'] == SINGLE
             state, result = verified_state(start, report, signature, oracle,
-                                           pairs=args.pairs and not extend)
+                                           pairs=args.pairs and not extend, joint=args.joint_hulls)
             if extend:
                 result = audit(state, oracle, pairs=True)
                 report.update(criterion=PAIRS, audit=result)
@@ -174,8 +178,11 @@ def execute(parser, args):
                 print(json.dumps(result))
                 return 0
         else:
-            budget = args.budget or (30000 if args.family == 'roundtrip' or args.multistart else 1500)
-            if args.multistart:
+            budget = args.budget or (30000 if args.family == 'roundtrip' or args.multistart or args.joint_hulls else 1500)
+            if args.joint_hulls:
+                from .joint import minimize
+                state, report = minimize(start, signature, oracle, budget, pairs=args.pairs)
+            elif args.multistart:
                 from .orders import multistart
                 state, report = multistart(start, signature, oracle, budget, pairs=args.pairs)
             else:

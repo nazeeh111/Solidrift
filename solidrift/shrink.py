@@ -146,6 +146,13 @@ def with_subsets(state, signature):
 
 def transform(state, edits):
     if isinstance(edits, dict):
+        if 'joint' in edits:
+            groups = edits['joint']
+            if (set(edits) != {'joint'} or len(state) != 2 or not isinstance(groups, list)
+                    or len(groups) != 2 or not all(isinstance(g, list) and len(g) == 4 for g in groups)):
+                return None
+            pair = tuple(hull(mesh, ids) for mesh, ids in zip(state, groups))
+            return pair if all(pair) else None
         side = edits.get('side')
         if (set(edits) != {'side', 'hull'} or type(side) is not int
                 or not 0 <= side < len(state)):
@@ -249,7 +256,7 @@ def same_json(a, b):
         b, sort_keys=True, allow_nan=False)
 
 
-def verified_state(start, report, signature, oracle, *, pairs=False):
+def verified_state(start, report, signature, oracle, *, pairs=False, joint=False):
     """Recheck geometry and execute native code at every retained state."""
     if (type(report.get('schema_version')) is not int or report['schema_version'] != 1
             or type(report.get('budget')) is not int or report['budget'] < 1
@@ -262,6 +269,28 @@ def verified_state(start, report, signature, oracle, *, pairs=False):
             not same_json(report['signature'], signature) or report['source'] != digest(start) or
             not all(m.valid() for m in start) or not oracle(start)):
         raise ValueError('source or signature mismatch')
+    if report.get('allow_joint', False) is not joint:
+        raise ValueError('joint edit permission mismatch')
+    if joint:
+        if signature.get('family') != 'float-union-omission-v1' or report.get('allow_hulls'):
+            raise ValueError('unexpected joint search')
+        pilot = report['pilot']
+        if pilot.get('allow_hulls') or pilot['budget'] != report['budget']:
+            raise ValueError('invalid pilot budget or permissions')
+        verified_state(start, pilot, signature, oracle)
+        stats = report['joint_counts']
+        allowed = {'invalid_subset', 'wrong_side', 'admitted_subset', 'volume_filter', 'changed', 'retained'}
+        if (not isinstance(stats, dict) or set(stats)-allowed or
+                not all(type(n) is int and n >= 0 for n in stats.values()) or
+                pilot['trials']+sum(stats.values()) != report['trials']):
+            raise ValueError('inconsistent joint trial counts')
+        if stats.get('retained', 0):
+            step, = report['steps']
+            if (stats['retained'] != 1 or step['trial'] != report['trials']
+                    or not isinstance(step['edits'], dict) or 'joint' not in step['edits']):
+                raise ValueError('invalid joint proposal')
+        elif not same_json(report['steps'], pilot['steps']):
+            raise ValueError('unexpected pilot fallback')
     compact = 'witness_sha256' in report
     if compact == ('witness' in report):
         raise ValueError('need exactly one final geometry or digest')
@@ -279,8 +308,10 @@ def verified_state(start, report, signature, oracle, *, pairs=False):
                 or not previous < step['trial'] <= report['trials']):
             raise ValueError('invalid trial ordinal')
         previous = step['trial']
-        if isinstance(step['edits'], dict) and not report.get('allow_hulls', False):
-            raise ValueError('hull replacement not enabled')
+        if isinstance(step['edits'], dict):
+            permitted = joint if 'joint' in step['edits'] else report.get('allow_hulls', False)
+            if not permitted:
+                raise ValueError('hull replacement not enabled')
         status, state = evaluate(state, step['edits'], oracle)
         if (status != 'retained' or type(step['faces']) is not int or size(state) != step['faces']
                 or (not compact or 'sha256' in step) and digest(state) != step['sha256']):
@@ -296,5 +327,5 @@ def verified_state(start, report, signature, oracle, *, pairs=False):
     return state, result
 
 
-def replay(start, report, signature, oracle, *, pairs=False):
-    return verified_state(start, report, signature, oracle, pairs=pairs)[1]
+def replay(start, report, signature, oracle, *, pairs=False, joint=False):
+    return verified_state(start, report, signature, oracle, pairs=pairs, joint=joint)[1]

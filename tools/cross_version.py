@@ -7,7 +7,7 @@ import sys
 import bpy
 
 from solidrift.defects import blender_case
-from solidrift.shrink import contract, digest
+from solidrift.shrink import transform, digest
 
 root = Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'examples/omission'
 test = runpy.run_path(str(root/'regression.py'))
@@ -20,7 +20,7 @@ print('comparison version', bpy.app.version_string, bpy.app.build_hash)
 verdicts = []
 for step in [None, *trace['steps']]:
     if step is not None:
-        state = contract(state, step['edits'])
+        state = transform(state, step['edits'])
         if state is None or digest(state) != step['sha256']:
             raise ValueError('reconstruction mismatch')
     pair = tuple((m.vertices, m.faces) for m in state)

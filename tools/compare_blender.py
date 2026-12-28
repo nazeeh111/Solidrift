@@ -11,7 +11,7 @@ from pathlib import Path
 
 from solidrift.defects import blender_case, membership, volume
 from solidrift.guard import _scaled, normal, tri_intersection
-from solidrift.shrink import Mesh, contract, digest
+from solidrift.shrink import Mesh, transform, digest
 
 
 def contacts(pair):
@@ -41,7 +41,7 @@ def states(root):
         raise ValueError('source mismatch')
     yield state
     for step in trace['steps']:
-        state = contract(state, step['edits'])
+        state = transform(state, step['edits'])
         if state is None or digest(state) != step['sha256'] or not all(s.valid() for s in state):
             raise ValueError('invalid step')
         yield state

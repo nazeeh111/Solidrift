@@ -76,11 +76,6 @@ jobs:
         run: |
           python -I examples/omission/scene.py -- save native-case/omission.blend
           python -I examples/omission/scene.py -- verify native-case/omission.blend
-      - name: Preserve the Blender regression and its native replay data
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: native-case
-          path: native-case/
       - name: Check the archived witness in a new process
         run: |
           python -I -m solidrift.regression blender --replay examples/omission/trace.json
@@ -100,8 +95,23 @@ jobs:
           python -I examples/omission/scene.py -- save native-case/compact.blend "$case"
           python -I examples/omission/scene.py -- verify native-case/compact.blend "$case"
           python -I tools/compare_blender.py "$case"
-      - name: Test the remaining size bound for the fixed probe
-        run: python -u -m tools.tetra_probe
+      - name: Reproduce the smallest possible pair and independently test both tetrahedra
+        run: |
+          case=examples/omission/minimum
+          python -I -m solidrift.regression blender --joint-hulls --pairs --out native-case/minimum
+          python -c 'import json,sys; a,b=(json.load(open(p)) for p in sys.argv[1:]); assert a == b, (a["trials"],b["trials"])' "$case/trace.json" native-case/minimum/trace.json
+          cmp "$case/regression.py" native-case/minimum/regression.py
+          python -I -m solidrift.regression blender --joint-hulls --pairs --replay "$case/trace.json"
+          python -I tests/check_export.py "$case"
+          python -I tools/check_blender.py "$case"
+          python -I examples/omission/scene.py -- save native-case/minimum/omission.blend "$case"
+          python -I examples/omission/scene.py -- verify native-case/minimum/omission.blend "$case"
+          python -I tools/compare_blender.py "$case"
+      - name: Preserve the Blender regression and its native replay data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-case
+          path: native-case/
       - name: Compare native solver behavior at the fixed point on every accepted state
         run: python -I tools/compare_blender.py
   manifold:
@@ -226,6 +236,7 @@ jobs:
           python -m pip install --no-deps .
           python -I tools/cross_version.py
           python -I tools/cross_version.py examples/omission/compact
+          python -I tools/cross_version.py examples/omission/minimum
   reflection:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
