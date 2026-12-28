@@ -126,10 +126,12 @@ def arguments(parser):
     parser.add_argument('--control', type=Path, help='trusted native executable for the control build')
     parser.add_argument('--tolerance', type=float)
     parser.add_argument('--probe', type=float, nargs=3)
-    parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip, 1500 otherwise)')
+    parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip or multistart, 1500 otherwise)')
     parser.add_argument('--pairs', action='store_true',
                         help='also search and audit all disjoint pairs of directed edges')
     hulls = parser.add_mutually_exclusive_group()
+    hulls.add_argument('--multistart', action='store_true',
+                       help='compare independent endpoint orders within one budget')
     hulls.add_argument('--allow-hulls', action='store_true',
                        help='try spread convex subsets before contractions')
     hulls.add_argument('--mixed-hulls', action='store_true',
@@ -141,6 +143,8 @@ def arguments(parser):
 def execute(parser, args):
     if not args.out and not args.replay:
         parser.error('provide --out NEW_DIRECTORY or --replay TRACE')
+    if args.replay and args.multistart:
+        parser.error('replay takes the selected edits directly from the trace')
     if args.replay and args.budget is not None:
         parser.error('replay checks the saved path and does not run a new search')
     if args.budget is not None and args.budget < 1:
@@ -170,8 +174,12 @@ def execute(parser, args):
                 print(json.dumps(result))
                 return 0
         else:
-            budget = args.budget or (30000 if args.family == 'roundtrip' else 1500)
-            state, report = search(start, signature, oracle, budget, generator, pairs=args.pairs)
+            budget = args.budget or (30000 if args.family == 'roundtrip' or args.multistart else 1500)
+            if args.multistart:
+                from .orders import multistart
+                state, report = multistart(start, signature, oracle, budget, pairs=args.pairs)
+            else:
+                state, report = search(start, signature, oracle, budget, generator, pairs=args.pairs)
             report['audit'] = audit(state, oracle, pairs=args.pairs)
         files = {}
         if args.family == 'roundtrip':
