@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.0
+
+* Reduce the original Manifold 1744 pair from 380 to 22 triangles. Preserve its localized surface changes and volume gain. Reconstruct it from hashed inputs and check every possible simultaneous disjoint contraction.
+* Reduce the Blender omission to two tetrahedra. Add a joint subset search, an independent extent test and a live two-object scene generator. Retain the earlier contraction paths.
+* Add hull, warp and reflection adapters and native C++ exports. Reproduce Manifold 1781 on the direct parent of its fix and reduce the 512-face sphere to four faces.
+* Add multiple starts, optional disjoint-pair audits, exact contact reuse, counter-based controls, native meshoptimizer comparisons and per-trial CPU measurements.
+
+The wheel still needs no third-party Python dependencies for the Manifold commands. Compile the native adapters from the repository. Existing intervention reports retain their earlier replay contract.
+
 ## 0.2.0
 
 Add a separate native regression command with exact shell checks, trace replay, optional small convex replacements and exhaustive single-edge audits. Include a historical Manifold load test, the Blender FLOAT omission test and matched-budget experiments. Previous report and intervention commands remain available. Recreate source-bound interventions after updating code.

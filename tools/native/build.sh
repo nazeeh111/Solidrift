@@ -4,8 +4,8 @@ set -eu
 root=$(cd "$1" && pwd)
 dest=$2
 case "${3:-ingest}" in
-  ingest|operations) target=${3:-ingest} ;;
-  *) echo 'expected ingest or operations' >&2; exit 2 ;;
+  ingest|operations|mirror) target=${3:-ingest} ;;
+  *) echo 'expected ingest, operations or mirror' >&2; exit 2 ;;
 esac
 mkdir "$dest"
 source=$(cd "$(dirname "$0")" && pwd)/$target.cpp
@@ -35,3 +35,7 @@ for unit in "$root"/src/*.cpp; do
 done
 ar rcs libmanifold.a ./*.o
 "$cxx" -std=c++20 -DMANIFOLD_PAR=-1 -I. -I"$root/include" "$source" libmanifold.a -o "$target"
+
+if test "$target" = ingest; then
+  "$cxx" -std=c++20 -DMANIFOLD_PAR=-1 -I. -I"$root/include" "$(dirname "$source")/roundtrip.cpp" libmanifold.a -o roundtrip
+fi

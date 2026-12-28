@@ -1,0 +1,704 @@
+{
+  "build": "Blender 5.2.1 LTS 9e2066aef7ef",
+  "source": "https://github.com/nazeeh111/Solidrift/actions/runs/52299677363/job/161743157255",
+  "fields": [
+    "signed_integral",
+    "probe_parity",
+    "single_shell_guard"
+  ],
+  "observations": [
+    {
+      "step": 0,
+      "transverse": 27,
+      "solvers": {
+        "FLOAT": [
+          10803.472225210133,
+          0,
+          false
+        ],
+        "EXACT": [
+          24655.8311763663,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          24655.831195052317,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 1,
+      "transverse": 25,
+      "solvers": {
+        "FLOAT": [
+          9832.961960073533,
+          0,
+          false
+        ],
+        "EXACT": [
+          23670.672440906863,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          23670.672464961823,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 2,
+      "transverse": 23,
+      "solvers": {
+        "FLOAT": [
+          8871.286183607494,
+          0,
+          false
+        ],
+        "EXACT": [
+          22467.960731465366,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          22467.960752100378,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 3,
+      "transverse": 23,
+      "solvers": {
+        "FLOAT": [
+          8621.792137153456,
+          0,
+          false
+        ],
+        "EXACT": [
+          21864.196712591263,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          21864.19673347625,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 4,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8621.792137153456,
+          0,
+          false
+        ],
+        "EXACT": [
+          21403.25955111165,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          21403.25957941633,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8621.792132630384,
+          0,
+          false
+        ],
+        "EXACT": [
+          20240.499465485813,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          20240.499450098618,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 6,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8556.448410337818,
+          0,
+          false
+        ],
+        "EXACT": [
+          20092.494975351266,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          20092.494954265014,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 7,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8150.198514621864,
+          0,
+          false
+        ],
+        "EXACT": [
+          19123.745552116252,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          19123.74553103,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 8,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8150.198514621864,
+          0,
+          false
+        ],
+        "EXACT": [
+          19098.07222508138,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          19098.07220399513,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 9,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8138.317842882148,
+          0,
+          false
+        ],
+        "EXACT": [
+          19086.19155334167,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          19086.191532255412,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 10,
+      "transverse": 22,
+      "solvers": {
+        "FLOAT": [
+          8114.556492341856,
+          0,
+          false
+        ],
+        "EXACT": [
+          19062.430202801374,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          19062.43018171512,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 11,
+      "transverse": 20,
+      "solvers": {
+        "FLOAT": [
+          8114.5564087882385,
+          0,
+          false
+        ],
+        "EXACT": [
+          18793.199101822644,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          18793.19906947503,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 12,
+      "transverse": 20,
+      "solvers": {
+        "FLOAT": [
+          7715.056440139052,
+          0,
+          false
+        ],
+        "EXACT": [
+          18565.57404177029,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          18565.57400942268,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 13,
+      "transverse": 19,
+      "solvers": {
+        "FLOAT": [
+          7246.306426184788,
+          0,
+          false
+        ],
+        "EXACT": [
+          17760.37115345023,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          17760.371116354298,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 14,
+      "transverse": 19,
+      "solvers": {
+        "FLOAT": [
+          7246.306426184788,
+          0,
+          false
+        ],
+        "EXACT": [
+          17313.98248229415,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          17313.982445198213,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 15,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          7246.306440063261,
+          0,
+          false
+        ],
+        "EXACT": [
+          16968.217582537607,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          16968.21761522872,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 16,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          7246.306440063261,
+          0,
+          false
+        ],
+        "EXACT": [
+          16919.127467824354,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          16919.127500515468,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 17,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          6320.727652737411,
+          0,
+          false
+        ],
+        "EXACT": [
+          15993.548680498503,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          15993.548713189619,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 18,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          6243.968766621488,
+          0,
+          false
+        ],
+        "EXACT": [
+          15916.789794382581,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          15916.789827073695,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 19,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          6243.968770872405,
+          0,
+          false
+        ],
+        "EXACT": [
+          15727.051993283334,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          15727.052028746544,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 20,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          6243.968770872405,
+          0,
+          false
+        ],
+        "EXACT": [
+          14482.202291176125,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          14482.202326639337,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 21,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          5153.639445683375,
+          0,
+          false
+        ],
+        "EXACT": [
+          13391.872965987097,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          13391.873001450307,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 22,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          5153.639445683375,
+          0,
+          false
+        ],
+        "EXACT": [
+          11211.291068050137,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          11211.291080692501,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 23,
+      "transverse": 21,
+      "solvers": {
+        "FLOAT": [
+          5153.6394409934555,
+          0,
+          false
+        ],
+        "EXACT": [
+          10447.825787058668,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          10447.825799714188,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 24,
+      "transverse": 23,
+      "solvers": {
+        "FLOAT": [
+          5153.639363218583,
+          0,
+          false
+        ],
+        "EXACT": [
+          10736.721208473273,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          10736.721216016187,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 25,
+      "transverse": 23,
+      "solvers": {
+        "FLOAT": [
+          5153.639363218583,
+          0,
+          false
+        ],
+        "EXACT": [
+          10507.855567423869,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          10507.855572542518,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 26,
+      "transverse": 19,
+      "solvers": {
+        "FLOAT": [
+          4934.889182628352,
+          0,
+          false
+        ],
+        "EXACT": [
+          10373.248768705584,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          10373.248773437626,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 27,
+      "transverse": 19,
+      "solvers": {
+        "FLOAT": [
+          2603.4648936396934,
+          0,
+          true
+        ],
+        "EXACT": [
+          6245.7836520714945,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          6245.783796502456,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 28,
+      "transverse": 17,
+      "solvers": {
+        "FLOAT": [
+          2603.4648673499314,
+          0,
+          true
+        ],
+        "EXACT": [
+          6025.767752101383,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          6025.767948497385,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 29,
+      "transverse": 17,
+      "solvers": {
+        "FLOAT": [
+          1421.8747860339752,
+          0,
+          false
+        ],
+        "EXACT": [
+          4844.177637344079,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          4844.177580095366,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 30,
+      "transverse": 15,
+      "solvers": {
+        "FLOAT": [
+          1421.8746805577305,
+          0,
+          false
+        ],
+        "EXACT": [
+          3878.1546206319767,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          3878.1545633832634,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 31,
+      "transverse": 8,
+      "solvers": {
+        "FLOAT": [
+          468.74984958912376,
+          0,
+          false
+        ],
+        "EXACT": [
+          3151.6404258893917,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          3151.6403686406707,
+          1,
+          true
+        ]
+      }
+    },
+    {
+      "step": 32,
+      "transverse": 11,
+      "solvers": {
+        "FLOAT": [
+          468.74989786441023,
+          0,
+          false
+        ],
+        "EXACT": [
+          1852.5337200460094,
+          1,
+          false
+        ],
+        "MANIFOLD": [
+          1852.5336744167194,
+          1,
+          true
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,784 @@
+{
+  "op": "mirror",
+  "shape": "sphere12",
+  "source": "e1d3b9bd71e57638ba13d9132539d8f8be5ef76cb80fa6e3b956882557ff248a",
+  "input_bytes": "3dd8221c62e54a7facbc54eafbb5cdb8a081e171364cf44683671e5894654668",
+  "initial": 72,
+  "vertices": 38,
+  "parent": "d62e3b0979a3888b0d077b01728ed809aa879204",
+  "fix": "422ab6fcee0d535da1a6928f7a5ef81b009f43cb",
+  "max_trials": 48,
+  "max_seconds": 900,
+  "runs": [
+    {
+      "method": "ddmin",
+      "seconds": 5.4803,
+      "trials": 25,
+      "native": 8,
+      "references": 8,
+      "counts": {
+        "kept": 8,
+        "invalid": 17
+      },
+      "curve": [
+        54,
+        40,
+        28,
+        28,
+        20,
+        20,
+        14,
+        10,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "462d0a2900f275fb2eb7d28f45d30152d2f3312a5673ad321a8f4545c728ab13",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "aae6b7356f8b672a4ca59d070410a5aa804ce5d34874582f7c02b691c64dc36b"
+        ],
+        [
+          2,
+          "e9e230eb5754056827ebefe65cc79ee35cb3e642257db677d6b40bb35f17cfd0"
+        ],
+        [
+          3,
+          "1a2bc7e762d1d5f0b6ecb57e386878f941046a92644371e36dfaf9f3826a3315"
+        ],
+        [
+          5,
+          "909180ec82072f8ff555190464dab26efd1e2b9eddb683bee79d4694ff79944f"
+        ],
+        [
+          7,
+          "44eaaaa5053db02488627370ae74a37fcf410dae0d53febeb2f3fe1f06ca2e82"
+        ],
+        [
+          8,
+          "bb51aa5538015f2f245d515d36681fcb1414446a3ffcffc8370265df224a03c6"
+        ],
+        [
+          9,
+          "fdda5245250b3f0a68f880e01ebc20e1aea85efb04fac1c617d2213066d1e09d"
+        ],
+        [
+          11,
+          "462d0a2900f275fb2eb7d28f45d30152d2f3312a5673ad321a8f4545c728ab13"
+        ]
+      ],
+      "affected": [
+        0.25544867840851776,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.25544867840851776,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "qem",
+      "seconds": 21.0962,
+      "trials": 46,
+      "native": 34,
+      "references": 34,
+      "counts": {
+        "kept": 34,
+        "invalid": 12
+      },
+      "curve": [
+        70,
+        68,
+        66,
+        64,
+        62,
+        60,
+        58,
+        56,
+        54,
+        52,
+        50,
+        48,
+        46,
+        44,
+        42,
+        40,
+        38,
+        36,
+        34,
+        32,
+        30,
+        28,
+        26,
+        24,
+        22,
+        20,
+        18,
+        16,
+        14,
+        12,
+        10,
+        8,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "92d7ba6e9bbbf68e01109c8a37a9e6f462e9d5c1ce48b74458f03df177a624f0",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "70fe1e24e92d950826bac0086009fc41cc9dbfd42d99a66ebaf607bd94614d5e"
+        ],
+        [
+          2,
+          "27caa67176bd51bc1a52cbcb032bf0297dedfaea4f6760a74cf6be341e6b7301"
+        ],
+        [
+          3,
+          "115a8dd620019c0b0d2825ed4536720515f3f5a5e2a817380d9fb5e5858fd28a"
+        ],
+        [
+          4,
+          "df29821163942487f4df9b5bd613ed9dc84d555c2fda8f8ea9e772ba2fa7d7d4"
+        ],
+        [
+          5,
+          "42bf06a08a361a0ef7e5a148933cdc04695b4be62b66d863786978309e3a9079"
+        ],
+        [
+          6,
+          "21f8ce30395e6afa0d36ae7bc86db7ee47286ca96b5d26d6b95689392b2bbd8a"
+        ],
+        [
+          7,
+          "13252a529a15f87a14791fe4d3688e55af4394aa263d1a2fb3a1ca991fba9839"
+        ],
+        [
+          8,
+          "22d8c8fcef14b6143778b0b5e9dc3080c6bc1bbaf91be99abe9d2863f7b26ae9"
+        ],
+        [
+          9,
+          "c73598f5e2c967d00274eb66b8ec510ed4cb74ff77f950d116f63f4f6c9e7244"
+        ],
+        [
+          10,
+          "0ad9d180a85dbb51a40690a7cd4d4c253796959e79d60a7b60252443d4791173"
+        ],
+        [
+          11,
+          "6a71d7b974b88eebf8a15e5b69db02901fdc9ebf3f2eba2249bbd74e2c66c962"
+        ],
+        [
+          12,
+          "90cff1d97b10da43cb5af21fcd7f8dd68720d11d904a4196e38d643126b05203"
+        ],
+        [
+          13,
+          "1bdbd8561deaf0073a4ffbc53e2bea8231d3afd0fa4e03f7ef2e1398ab7d17d7"
+        ],
+        [
+          14,
+          "35d667162ebc7e423c71e0ef06edca0478d9e3dd1c0f12ad9a17ea64a331f7b5"
+        ],
+        [
+          15,
+          "5c8610332d667611ed0852a42704b451f9a7cb407b183fcac914636fa14b6c4f"
+        ],
+        [
+          16,
+          "ab4537906ec27348f8427062a405771b1d0d4f1620d2e0cc5e8397e1b9d26371"
+        ],
+        [
+          17,
+          "b61c97f732e58846d46403b96e03fcd34e0a5cf4d394611bf5dc106c275cb12d"
+        ],
+        [
+          18,
+          "794c9bd54c6496ebafab8162f51c4f71a8c87602ea761da107003262bd58ee92"
+        ],
+        [
+          19,
+          "9802ee5f2ce72fa3133646edf927f4124c137b2fe7e92c9ea2f0d12a6fc4d514"
+        ],
+        [
+          20,
+          "bd1a8bc6cfb80baaf26f34312bd6626f68b386a4e532ed527e6c64cac10c6a63"
+        ],
+        [
+          21,
+          "56daa4d6fde964dc41e91fe7bf83ad96ea740688cf5f220a69d8d895881bce23"
+        ],
+        [
+          22,
+          "d99ddc0b7dfc4c30749b7035e9470d327ee9d878fed7885ad8fdfdb00749bd00"
+        ],
+        [
+          23,
+          "705b96c0fc34baa6eaaaabfcbaf1f3d6f864d471f06631f21a44924d22e6a9b3"
+        ],
+        [
+          24,
+          "51ce922df4b0aefb5ce32696f324c765110bec9393044b7c51f1c74e8e1c0e30"
+        ],
+        [
+          25,
+          "77ba4cacda4935d74cad74748a8c7b7749a0712d64ad4f52227f509eda15c327"
+        ],
+        [
+          26,
+          "e7ab71ca1f2a2b5c00dbb6288aa7e2aa873d819c662e472cb5ea1e95650fd3a1"
+        ],
+        [
+          27,
+          "eb40b3c53d47a9be87042adecd9ae139c1ced359a7b36e0cc53e4fb55a65bd08"
+        ],
+        [
+          28,
+          "d1e0c8042c5532072f7606edce4a3132cb1d0dd7e73f885a5e590d1960d2c2a1"
+        ],
+        [
+          29,
+          "8888da70d4fe28764696143dc26d3eeffe09201e3d5064b6b23f6cf5a72585ea"
+        ],
+        [
+          30,
+          "781af11adf357158633d7d11e18120e0622af82313c019cb35941b8d953691fe"
+        ],
+        [
+          31,
+          "ee4313bfba956255fdfcb036317809be90b33a32919fa9ef676c60e6e37ebdac"
+        ],
+        [
+          32,
+          "cb871392b11fc97eea1321dbe856412838f40387c302f9a3406d2e14b761e97a"
+        ],
+        [
+          33,
+          "539b4099d548b0e445cc0c37d498b417034fe97ba37a149049ba636ee198fb30"
+        ],
+        [
+          34,
+          "92d7ba6e9bbbf68e01109c8a37a9e6f462e9d5c1ce48b74458f03df177a624f0"
+        ]
+      ],
+      "affected": [
+        0.3221687836487032,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.3221687836487032,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "batch-qem",
+      "seconds": 2.9052,
+      "trials": 22,
+      "native": 5,
+      "references": 5,
+      "counts": {
+        "kept": 5,
+        "invalid": 17
+      },
+      "curve": [
+        38,
+        20,
+        8,
+        8,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "8873206fed84af6acb5f1f45987a33642fbc486134395e122e7d7f2a401d28dc",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "cdd989f3a19e2a57f19a179f856f9f2467732b3af852a545e191b0b94605ad24"
+        ],
+        [
+          2,
+          "d727e7bada6e61eda60ec8fe45397cbfc34b65b7508126b6a2879008bcb23d8e"
+        ],
+        [
+          3,
+          "3ad887f30e0e0bab4ea752c19a741bedf4158fd59d66c3f80d75618d98e9a09a"
+        ],
+        [
+          5,
+          "a0714a56488f3efd6506a2a4941be5ff64a1c0bb41416054edf64d4847968d49"
+        ],
+        [
+          7,
+          "8873206fed84af6acb5f1f45987a33642fbc486134395e122e7d7f2a401d28dc"
+        ]
+      ],
+      "affected": [
+        0.4553418012614795,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.4553418012614795,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "mixed",
+      "seconds": 1.0082,
+      "trials": 17,
+      "native": 3,
+      "references": 2,
+      "counts": {
+        "changed": 1,
+        "kept": 2,
+        "invalid": 14
+      },
+      "curve": [
+        72,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "21b4c747aba673c9d2b491972ab9d827fef784a31c418e5a51689905124ebdb9",
+      "faces": 4,
+      "path": [
+        [
+          2,
+          "55747607a4af7f42da22920968b06e2954bd91f65895e9a1fbc1456a7b4cae37"
+        ],
+        [
+          3,
+          "21b4c747aba673c9d2b491972ab9d827fef784a31c418e5a51689905124ebdb9"
+        ]
+      ],
+      "affected": [
+        0.3333333333333334,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.3333333333333334,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "random-hull",
+      "seconds": 0.7277,
+      "trials": 16,
+      "native": 1,
+      "references": 1,
+      "counts": {
+        "kept": 1,
+        "invalid": 15
+      },
+      "curve": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "b95644795ae1206f724c625964c403233e4f5e4d9a088f05325f44dfdd56c523",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "b95644795ae1206f724c625964c403233e4f5e4d9a088f05325f44dfdd56c523"
+        ]
+      ],
+      "affected": [
+        0.09858439182435155,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.09858439182435155,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "spread",
+      "seconds": 1.6871,
+      "trials": 17,
+      "native": 3,
+      "references": 2,
+      "counts": {
+        "changed": 1,
+        "kept": 2,
+        "invalid": 14
+      },
+      "curve": [
+        72,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "21b4c747aba673c9d2b491972ab9d827fef784a31c418e5a51689905124ebdb9",
+      "faces": 4,
+      "path": [
+        [
+          2,
+          "55747607a4af7f42da22920968b06e2954bd91f65895e9a1fbc1456a7b4cae37"
+        ],
+        [
+          3,
+          "21b4c747aba673c9d2b491972ab9d827fef784a31c418e5a51689905124ebdb9"
+        ]
+      ],
+      "affected": [
+        0.3333333333333334,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.3333333333333334,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ],
+      "audit": {
+        "minimal": true,
+        "checked": {
+          "invalid": 12
+        }
+      }
+    },
+    {
+      "method": "meshoptimizer",
+      "seconds": 2.2585,
+      "trials": 3,
+      "native": 2,
+      "references": 2,
+      "counts": {
+        "invalid": 1,
+        "kept": 2
+      },
+      "curve": [
+        72,
+        6,
+        4
+      ],
+      "final": "7b6cd4636ef230eacc0db4c2e44d81945b4d7c02281b4b72096a85d370533f1f",
+      "faces": 4,
+      "path": [
+        [
+          2,
+          "94bccf0ebb0adbea080a58a888a7a09bb4c7f62d1b678e4ecf7e6e8ec54e5eba"
+        ],
+        [
+          3,
+          "7b6cd4636ef230eacc0db4c2e44d81945b4d7c02281b4b72096a85d370533f1f"
+        ]
+      ],
+      "affected": [
+        0.24999999999999992,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.24999999999999992,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "cdd",
+      "seconds": 4.2792,
+      "trials": 29,
+      "native": 6,
+      "references": 6,
+      "counts": {
+        "kept": 6,
+        "invalid": 23
+      },
+      "curve": [
+        54,
+        36,
+        18,
+        8,
+        8,
+        8,
+        8,
+        8,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "5d09375b2b52cb64bc09daf77a2612cfa14e4bfcbf3b4d3ac67d772511368bb8",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "8e300d99d425998a988132280c53450f44da65c4dcca9ab18cc1d94935886d1f"
+        ],
+        [
+          2,
+          "71e7458cf950ad0dc25e846cd03dd2861a8da44f6002d5410a2459db93c57f7d"
+        ],
+        [
+          3,
+          "ce612f8eaaac50b9a27d69e3d180b90a51a96cb42c5ce082ea3a4a731ac39d64"
+        ],
+        [
+          4,
+          "abfdda3684655859bf7bb076313a0c54ffd86ca32716d2b45c1aade029b23460"
+        ],
+        [
+          9,
+          "2da30ca16ba3c2764d2b9b4fc82091dce8914890d10aa2a1a1861ed6db385b3e"
+        ],
+        [
+          10,
+          "5d09375b2b52cb64bc09daf77a2612cfa14e4bfcbf3b4d3ac67d772511368bb8"
+        ]
+      ],
+      "affected": [
+        0.05555555555555552,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.05555555555555552,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "method": "guided",
+      "seconds": 2.1972,
+      "trials": 18,
+      "native": 4,
+      "references": 4,
+      "counts": {
+        "kept": 4,
+        "invalid": 14
+      },
+      "curve": [
+        36,
+        18,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "final": "ac4b538c9cf1c7773b3344663324f354bdd0e49cd7c0271693835c7aebb4beea",
+      "faces": 4,
+      "path": [
+        [
+          1,
+          "71e7458cf950ad0dc25e846cd03dd2861a8da44f6002d5410a2459db93c57f7d"
+        ],
+        [
+          2,
+          "ce612f8eaaac50b9a27d69e3d180b90a51a96cb42c5ce082ea3a4a731ac39d64"
+        ],
+        [
+          3,
+          "abfdda3684655859bf7bb076313a0c54ffd86ca32716d2b45c1aade029b23460"
+        ],
+        [
+          4,
+          "ac4b538c9cf1c7773b3344663324f354bdd0e49cd7c0271693835c7aebb4beea"
+        ]
+      ],
+      "affected": [
+        0.10503024759015374,
+        4.0,
+        4.0,
+        12.0,
+        4.0,
+        12.0
+      ],
+      "control": [
+        0.10503024759015374,
+        4.0,
+        4.0,
+        4.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "affected": [
+    3.577350269189626,
+    72.0,
+    38.0,
+    216.0,
+    38.0,
+    216.0
+  ],
+  "control": [
+    3.577350269189626,
+    72.0,
+    38.0,
+    38.0,
+    0.0,
+    0.0
+  ]
+}

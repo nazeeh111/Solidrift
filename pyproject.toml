@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "solidrift"
-version = "0.2.0"
+version = "0.3.0"
 description = "Reduce and replay Blender and Manifold failures with auditable native regressions."
 requires-python = ">=3.10"
 license = "MIT"
@@ -21,4 +21,4 @@ packages = ["solidrift"]
 include-package-data = true
 
 [tool.setuptools.package-data]
-solidrift = ["fixtures/*", "web/*"]
+solidrift = ["fixtures/*", "web/*", "mirror.hpp"]

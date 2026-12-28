@@ -5,3 +5,6 @@ build/
 *.egg-info/
 .venv/
 tools/tour/composition/
+
+# Local review archives
+.stackplus-review/

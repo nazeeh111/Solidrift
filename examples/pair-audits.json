@@ -1,0 +1,8 @@
+{
+  "criterion": "one-or-two-disjoint-directed-endpoints-v1",
+  "issue1744": {"invalid": 2353, "changed": 1379},
+  "omission": {"invalid": 558, "changed": 238},
+  "diagonal": {"invalid": 48},
+  "hull": {"invalid": 48},
+  "warp": {"invalid": 12}
+}

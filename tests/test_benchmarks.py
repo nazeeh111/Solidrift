@@ -46,3 +46,44 @@ class Panels(unittest.TestCase):
         self.assertEqual(size(end), 4)
         trace['audit'] = audit(end, lambda _: True)
         self.assertTrue(replay(start, trace, {}, lambda _: True)['minimal'])
+
+    def test_entire_release_and_faults(self):
+        import copy
+        from benchmarks.models import METHODS
+        from benchmarks.validate import all_panels, case
+        root = Path(__file__).resolve().parents[1]/'benchmarks/results'
+        self.assertEqual(all_panels(root), 195)
+        source = json.loads(next((root/'models/runs').glob('*.json')).read_bytes())
+        for mutation in ('duplicate', 'drift', 'budget', 'missing', 'observation', 'path'):
+            d = copy.deepcopy(source)
+            row = d['runs'][0]
+            if mutation == 'duplicate':
+                d['runs'][1] = row
+            elif mutation == 'drift':
+                row['affected'][3] = 0
+            elif mutation == 'budget':
+                d['max_trials'] = 50
+            elif mutation == 'missing':
+                d['runs'].pop()
+            elif mutation == 'observation':
+                d['control'][3] = 1
+            elif mutation == 'path':
+                row['path'] = []
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                case(d, METHODS, 300, external=True)
+
+    def test_cpu_and_transfers(self):
+        from benchmarks.validate import reflection, development
+        from benchmarks.costs import summarize as timing
+        from benchmarks.compare import compare
+        root = Path(__file__).resolve().parents[1]/'benchmarks/results'
+        self.assertEqual(reflection(root/'reflection'), 72)
+        self.assertEqual(sum(len(x) for x in development(root/'development').values()), 14)
+        with redirect_stdout(StringIO()):
+            for folder in ('cpu','cpu-prior'):
+                for panel, n in [('barrel',8),('models',3)]:
+                    stats = timing(root/folder,panel)
+                    self.assertEqual(len(stats),24)
+                    self.assertTrue(all(len(group) == n for group in stats.values()))
+        self.assertEqual(compare(root,root),195)
+        self.assertEqual(compare(root/'reflection',root/'reflection',mirror=True),72)

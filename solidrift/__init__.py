@@ -1,2 +1,2 @@
-"""Solidrift: bounded, evidence-backed Boolean failure reduction."""
-__version__ = "0.2.0"
+"""Solidrift: native regression tests for geometry failures."""
+__version__ = "0.3.0"

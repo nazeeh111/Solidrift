@@ -1,4 +1,16 @@
-# From failure to reversible intervention
+# Geometry reduction and intervention workflows
+
+## Native regression tests
+
+The [native reducer](REDUCTION.md) handles six operations. `regression.py` selects the signature and trusted adapters. `shrink.py` applies atomic changes, checks validity and reruns the predicate. The edge audit bypasses the proposal ordering. The optional pair check tests every orientation of two disjoint edges. A bounded verifier in `tools/check_batches.py` covers all matching sizes for the final intersection. A contraction can remove triangles only by identifying neighboring vertices. The optional small convex replacements in `subsets.py` need explicit permission. Neither operation is a repair.
+
+The alternative orders in `orders.py` share a total trial cap and replay the winning path. The fixed-probe search in `joint.py` checks a pilot path separately, then tests atomic pairs of tetrahedra from the original coordinates. The contact cache includes the allowed shared simplex, so a coincident position is never treated as a shared index by cache history.
+
+The `roundtrip` adapter preserves precision comments and compares two Manifold builds after intersection and reload. It binds the changed faces and signed volume gain. `operations.py` shares the hull, warp and reflection predicates with the experiments. The historical single-load control and fixed-probe union live in `defects.py`. No native executable name is read from untrusted geometry or a saved record.
+
+There are two replay encodings. Ordinary traces carry every accepted state digest and final coordinates. The recipe for #1744 stores the source hashes, ordered edits, face counts, final digest and measurements, with no coordinates. `examples/issue1744/rebuild.py` projects the source once. `tools/check_witness.py` and `tools/check_blender.py` review the final neighborhoods without importing the reducer. Only `trace.json` marks a completed export. Reproducing a real case requires the source inputs and a compatible build.
+
+## Earlier intervention workflow
 
 The ordinary Python launcher parses two bounded triangular OBJ files, creates a new output directory, preserves source bytes, and starts a fresh Blender process using factory settings. Input is mesh data, never imported Python or a user scene. No remote computation or dependency download occurs.
 
@@ -14,7 +26,7 @@ The patch stores actual full-input before/after coordinate triples. Undo checks 
 
 The report viewer operates on stored JSON. It reconstructs accepted input states, draws actual exported meshes, and displays source clusters. It runs no native geometry backend and makes no fresh solidity claim just because a report opens. Its offline export uses inline assets and escaped embedded JSON. Mesh and report exports are data.
 
-Single connected outward shells are supported. Nested shells, cavities, general OBJ polygon triangulation, arbitrary failure predicates and alternate-remeshing surface comparison are outside this release. Input size and backend budgets keep the intended small-reproducer workflow bounded.
+Single connected outward shells are supported. Nested shells, cavities, general OBJ polygon triangulation, user-provided command-line predicates and alternate-remeshing surface comparison are outside this release. Input size and backend budgets keep the intended small-reproducer workflow bounded.
 
 ## Exact contacts and replay cost
 

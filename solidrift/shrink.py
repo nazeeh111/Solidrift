@@ -5,6 +5,7 @@ their second endpoints simultaneously. There is no intermediate mesh.
 """
 from collections import Counter
 from dataclasses import dataclass
+from itertools import combinations
 import hashlib
 import json
 import time
@@ -44,7 +45,9 @@ def edges(state):
 
 def contract(state, edits):
     """Return None for a non-matching, non-edge or non-closed candidate."""
-    if not edits or any(type(i) is not int for e in edits for i in e):
+    if (not isinstance(edits, (list, tuple)) or not edits
+            or any(not isinstance(e, (list, tuple)) or len(e) != 3
+                   or any(type(i) is not int for i in e) for e in edits)):
         return None
     legal = set(edges(state))
     touched = set()
@@ -143,6 +146,13 @@ def with_subsets(state, signature):
 
 def transform(state, edits):
     if isinstance(edits, dict):
+        if 'joint' in edits:
+            groups = edits['joint']
+            if (set(edits) != {'joint'} or len(state) != 2 or not isinstance(groups, list)
+                    or len(groups) != 2 or not all(isinstance(g, list) and len(g) == 4 for g in groups)):
+                return None
+            pair = tuple(hull(mesh, ids) for mesh, ids in zip(state, groups))
+            return pair if all(pair) else None
         side = edits.get('side')
         if (set(edits) != {'side', 'hull'} or type(side) is not int
                 or not 0 <= side < len(state)):
@@ -161,8 +171,21 @@ def evaluate(state, edits, oracle):
     return ('retained' if oracle(trial) else 'changed'), trial
 
 
-def audit(state, oracle):
-    """No heuristic, cached native result, budget truncation or batch moves."""
+SINGLE = 'single-directed-endpoint-v1'
+PAIRS = 'one-or-two-disjoint-directed-endpoints-v1'
+
+
+def edge_pairs(state):
+    """Unordered pairs of directed edges with no shared operand-vertex."""
+    for first, second in combinations(edges(state), 2):
+        side, i, j = first
+        other, u, v = second
+        if side != other or (i != u and i != v and j != u and j != v):
+            yield [first, second]
+
+
+def audit(state, oracle, *, pairs=False):
+    """Exhaust the requested neighborhood or return a smaller witness."""
     if not all(m.valid() for m in state) or not oracle(state):
         raise ValueError('invalid or non-reproducing witness')
     counts = Counter()
@@ -171,10 +194,26 @@ def audit(state, oracle):
         counts[status] += 1
         if status == 'retained':
             return dict(minimal=False, counterexample=list(edge), checked=dict(counts))
-    return dict(minimal=True, checked=dict(counts))
+    result = dict(minimal=True, checked=dict(counts))
+    if pairs:
+        doubles = Counter()
+        for moves in edge_pairs(state):
+            status, _ = evaluate(state, moves, oracle)
+            doubles[status] += 1
+            if status == 'retained':
+                result.update(minimal=False, counterexample=[list(e) for e in moves])
+                break
+        result['pairs'] = dict(doubles)
+    return result
 
 
-def search(start, signature, oracle, budget=512, generate=proposals, seconds=None):
+def candidates(state, signature, generate, pairs):
+    yield from generate(state, signature)
+    if pairs:
+        yield from edge_pairs(state)
+
+
+def search(start, signature, oracle, budget=512, generate=proposals, seconds=None, *, pairs=False):
     if type(budget) is not int or budget < 1:
         raise ValueError('expected positive candidate budget')
     if not start or not all(m.valid() for m in start):
@@ -187,7 +226,7 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
     trials = 0
     stop = 'exhausted'
     while True:
-        for edits in generate(state, signature):
+        for edits in candidates(state, signature, generate, pairs):
             if trials >= budget or (seconds is not None and time.monotonic() - clock >= seconds):
                 stop = 'budget'
                 break
@@ -204,37 +243,99 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
             break
         if stop == 'budget':
             break
-    return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread), criterion='single-directed-endpoint-v1',
+    return state, dict(schema_version=1, allow_hulls=generate in (with_subsets, with_spread),
+                       criterion=PAIRS if pairs else SINGLE,
                        source=digest(start), signature=signature, budget=budget,
                        trials=trials, counts=dict(counts), steps=steps, stop=stop,
                        witness=[m.data() for m in state])
 
 
-def replay(start, report, signature, oracle):
+def same_json(a, b):
+    # Python equality accepts True as 1 and False as 0 in a nested object.
+    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(
+        b, sort_keys=True, allow_nan=False)
+
+
+def verified_state(start, report, signature, oracle, *, pairs=False, joint=False):
     """Recheck geometry and execute native code at every retained state."""
-    if (type(report.get('budget')) is not int or type(report.get('trials')) is not int
+    if (not isinstance(report, dict) or type(report.get('schema_version')) is not int or report['schema_version'] != 1
+            or type(report.get('budget')) is not int or report['budget'] < 1
+            or type(report.get('trials')) is not int
             or not 0 <= report['trials'] <= report['budget']
             or type(report.get('allow_hulls', False)) is not bool
             or not isinstance(report.get('steps'), list)):
         raise ValueError('invalid replay metadata')
-    if (report.get('criterion') != 'single-directed-endpoint-v1' or
-            report['signature'] != signature or report['source'] != digest(start) or
+    if (report.get('criterion') != (PAIRS if pairs else SINGLE) or
+            not same_json(report['signature'], signature) or report['source'] != digest(start) or
             not all(m.valid() for m in start) or not oracle(start)):
         raise ValueError('source or signature mismatch')
+    if report.get('allow_joint', False) is not joint:
+        raise ValueError('joint edit permission mismatch')
+    if joint:
+        if signature.get('family') != 'float-union-omission-v1' or report.get('allow_hulls'):
+            raise ValueError('unexpected joint search')
+        pilot = report['pilot']
+        if (not isinstance(pilot, dict) or pilot.get('allow_hulls') or
+                pilot.get('allow_joint') or pilot['budget'] != report['budget'] or
+                'exploration' in pilot or 'exploration' in report or 'counts' in report):
+            raise ValueError('invalid pilot budget or permissions')
+        verified_state(start, pilot, signature, oracle)
+        stats = report['joint_counts']
+        allowed = {'invalid_subset', 'wrong_side', 'admitted_subset', 'volume_filter', 'changed', 'retained'}
+        if (not isinstance(stats, dict) or set(stats)-allowed or
+                not all(type(n) is int and n >= 0 for n in stats.values()) or
+                pilot['trials']+sum(stats.values()) != report['trials']):
+            raise ValueError('inconsistent joint trial counts')
+        if stats.get('retained', 0):
+            step, = report['steps']
+            if (stats['retained'] != 1 or step['trial'] != report['trials']
+                    or not isinstance(step['edits'], dict) or 'joint' not in step['edits']):
+                raise ValueError('invalid joint proposal')
+        elif not same_json(report['steps'], pilot['steps']):
+            raise ValueError('unexpected pilot fallback')
+    compact = 'witness_sha256' in report
+    if compact == ('witness' in report):
+        raise ValueError('need exactly one final geometry or digest')
+    if 'counts' in report:
+        counts = report['counts']
+        if (not isinstance(counts, dict) or set(counts)-{'invalid', 'changed', 'retained'}
+                or not all(type(x) is int and x >= 0 for x in counts.values())
+                or sum(counts.values()) != report['trials']
+                or counts.get('retained', 0) != len(report['steps'])):
+            raise ValueError('inconsistent trial counts')
     state = start
     previous = 0
     for step in report['steps']:
-        if type(step['trial']) is not int or not previous < step['trial'] <= report['trials'] <= report['budget']:
+        if (not isinstance(step, dict) or type(step.get('trial')) is not int
+                or not previous < step['trial'] <= report['trials']):
             raise ValueError('invalid trial ordinal')
         previous = step['trial']
-        if isinstance(step['edits'], dict) and not report.get('allow_hulls', False):
-            raise ValueError('hull replacement not enabled')
+        if isinstance(step['edits'], dict):
+            permitted = joint if 'joint' in step['edits'] else report.get('allow_hulls', False)
+            if not permitted:
+                raise ValueError('hull replacement not enabled')
         status, state = evaluate(state, step['edits'], oracle)
-        if status != 'retained' or digest(state) != step['sha256'] or size(state) != step['faces']:
+        if (status != 'retained' or type(step['faces']) is not int or size(state) != step['faces']
+                or (not compact or 'sha256' in step) and digest(state) != step['sha256']):
             raise ValueError('invalid step or failure drift')
-    if report['witness'] != [m.data() for m in state]:
+    if compact:
+        if digest(state) != report['witness_sha256']:
+            raise ValueError('witness digest mismatch')
+    elif not same_json(report['witness'], [m.data() for m in state]):
         raise ValueError('witness mismatch')
-    result = audit(state, oracle)
-    if result != report['audit']:
+    if 'exploration' in report:
+        from .orders import verify_accounting
+        verify_accounting(report, start, state)
+    elif 'counts' not in report and not joint:
+        # The first schema-1 Blender record predates search metadata.
+        # It still has to replay every accepted state and its full audit.
+        if 'allow_hulls' in report or 'stop' in report or compact:
+            raise ValueError('missing trial counts')
+    result = audit(state, oracle, pairs=pairs)
+    if not same_json(result, report['audit']):
         raise ValueError('audit mismatch')
-    return result
+    return state, result
+
+
+def replay(start, report, signature, oracle, *, pairs=False, joint=False):
+    return verified_state(start, report, signature, oracle, pairs=pairs, joint=joint)[1]

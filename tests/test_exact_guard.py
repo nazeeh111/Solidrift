@@ -50,3 +50,23 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(overlap['intersections'][0]['point'], [['1/4', '1/4', '0']])
         vertices[3][2] = 1e-32
         self.assertEqual(guard.check_exact(vertices, faces)['prohibited_pairs'], [])
+
+    def test_sweep_matches_closed_boxes(self):
+        import random
+        rng = random.Random(2917)
+        boxes = [[sorted(rng.choices(range(-4, 4), k=2)) for _ in range(3)]
+                 for _ in range(75)]
+        wanted = [(i, j) for i in range(len(boxes)) for j in range(i+1, len(boxes))
+                  if all(hi >= a and b >= lo for (lo, hi), (a, b) in zip(boxes[i], boxes[j]))]
+        self.assertEqual(sorted(guard._box_pairs(boxes)), wanted)
+
+    def test_contact_cache_must_distinguish_shared_indices(self):
+        v = TETRA
+        f = FACES[:2]
+        gate.clear_cache()
+        self.assertFalse(guard.inspect(v, f)['intersections'])
+        self.assertTrue(guard.inspect(v+[v[0]], [f[0], [4,1,3]])['intersections'])
+        self.assertFalse(guard.inspect(v, f)['intersections'])
+        self.assertGreater(guard._contact.cache_info().hits, 0)
+        gate.clear_cache()
+        self.assertEqual(guard._contact.cache_info().currsize, 0)

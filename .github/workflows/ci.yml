@@ -54,7 +54,7 @@ jobs:
           retention-days: 7
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -72,18 +72,54 @@ jobs:
           python -I -m solidrift.regression blender --out native-case
           python -I -m solidrift.regression blender --replay native-case/trace.json
           python -I tests/check_export.py native-case
+      - name: Save and reopen the script-free Blender regression
+        run: |
+          python -I examples/omission/scene.py -- save native-case/omission.blend
+          python -I examples/omission/scene.py -- verify native-case/omission.blend
+      - name: Check the archived witness in a new process
+        run: |
+          python -I -m solidrift.regression blender --replay examples/omission/trace.json
+          python -I tests/check_export.py examples/omission
+          python -I tools/check_blender.py
+          python -m tools.check_pairs omission
+      - name: Compare the development pair with matched controls
+        run: |
+          benchmarks/meshopt.sh "$RUNNER_TEMP/meshoptimizer"
+          python -m benchmarks.development --verify omission "$RUNNER_TEMP/meshoptimizer/meshopt"
+      - name: Replay and test the ten-face alternative independently
+        run: |
+          case=examples/omission/compact
+          python -I -m solidrift.regression blender --pairs --replay "$case/trace.json"
+          python -I -m solidrift.regression blender --multistart --pairs --out native-case/compact
+          python -I tests/check_path.py "$case/trace.json" native-case/compact/trace.json
+          python -I tests/check_export.py "$case"
+          python -I tools/check_blender.py "$case"
+          python -I examples/omission/scene.py -- save native-case/compact.blend "$case"
+          python -I examples/omission/scene.py -- verify native-case/compact.blend "$case"
+          python -I tools/compare_blender.py "$case"
+      - name: Reproduce the smallest possible pair and independently test both tetrahedra
+        run: |
+          case=examples/omission/minimum
+          python -I -m solidrift.regression blender --joint-hulls --pairs --out native-case/minimum
+          python -I tests/check_path.py "$case/trace.json" native-case/minimum/trace.json
+          cmp "$case/regression.py" native-case/minimum/regression.py
+          python -I -m solidrift.regression blender --joint-hulls --pairs --replay "$case/trace.json"
+          python -I tests/check_export.py "$case"
+          python -I tools/check_blender.py "$case"
+          python -I examples/omission/scene.py -- save native-case/minimum/omission.blend "$case"
+          python -I examples/omission/scene.py -- verify native-case/minimum/omission.blend "$case"
+          python -I tools/compare_blender.py "$case"
+          python -I "$case/extent.py" --expect-omission
       - name: Preserve the Blender regression and its native replay data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: native-case
           path: native-case/
-      - name: Check the archived witness in a new process
-        run: |
-          python -I -m solidrift.regression blender --replay examples/omission/trace.json
-          python -I tests/check_export.py examples/omission
+      - name: Compare native solver behavior at the fixed point on every accepted state
+        run: python -I tools/compare_blender.py
   manifold:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -106,3 +142,147 @@ jobs:
             ./test-load || result=$?
             test "$result" = "$3"
           done
+      - name: Inspect the original public Manifold 1744 input if still available
+        run: |
+          # External issue attachments have no uptime guarantee or redistribution grant.
+          # Inspect only within the disposable runner. Never export the file.
+          fetch_obj() {
+            curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
+              --location --max-filesize 1048576 --max-time 30 \
+              "https://github.com/user-attachments/files/$1/$2.txt" -o "$RUNNER_TEMP/$2.obj"
+          }
+          if fetch_obj 28500261 c; then
+            python3 -m tools.issue1744 "$RUNNER_TEMP/c.obj" old/ingest fixed/ingest \
+              --sha256 1f3096f5714300a3c0c9bc84ba91fdffaed9247b3e0ac4aa9210aa86d4288dd5
+          else
+            echo "::warning::No intermediate mesh. Its individual validity was not retested."
+          fi
+          if ! fetch_obj 28500262 a || ! fetch_obj 28500263 b; then
+            echo "::warning::Original 1744 inputs unavailable. The roundtrip was not retested."
+            exit 0
+          fi
+          a="$RUNNER_TEMP/a.obj"
+          b="$RUNNER_TEMP/b.obj"
+          python3 examples/issue1744/rebuild.py "$a" "$b" independent
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --replay examples/issue1744/recipe.json --out extracted
+          cmp extracted/A.obj independent/A.obj
+          cmp extracted/B.obj independent/B.obj
+          python3 -m tools.check_pairs issue1744 "$a" "$b" old/roundtrip fixed/roundtrip
+          python3 -I tools/check_witness.py independent old/roundtrip fixed/roundtrip
+          python3 -u -m tools.reduce1744 "$a" "$b" old/roundtrip fixed/roundtrip
+          benchmarks/meshopt.sh "$RUNNER_TEMP/meshoptimizer"
+          python3 -m benchmarks.development --verify issue1744 "$RUNNER_TEMP/meshoptimizer/meshopt" "$a" "$b" old/roundtrip fixed/roundtrip
+          python3 examples/issue1744/rebuild.py --compact "$a" "$b" small
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --pairs --replay examples/issue1744/compact.json --out compact
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --multistart --pairs --out searched
+          python3 -I tests/check_path.py examples/issue1744/compact.json searched/trace.json
+          cmp small/A.obj searched/A.obj
+          cmp small/B.obj searched/B.obj
+          cmp small/A.obj compact/A.obj
+          cmp small/B.obj compact/B.obj
+          python3 -I tools/check_witness.py --compact small old/roundtrip fixed/roundtrip
+          python3 -m tools.check_batches small old/roundtrip fixed/roundtrip
+          for pair in "before old 1" "after fixed 0"; do
+            set -- $pair
+            for source in extracted/regression.cpp examples/issue1744/regression.cpp; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" "$source" "$2/libmanifold.a" -o test-roundtrip
+              result=0
+              ./test-roundtrip independent/A.obj independent/B.obj || result=$?
+              test "$result" = "$3"
+            done
+            for source in compact/regression.cpp examples/issue1744/regression.cpp; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" "$source" "$2/libmanifold.a" -o test-small
+              result=0
+              ./test-small small/A.obj small/B.obj || result=$?
+              test "$result" = "$3"
+            done
+          done
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build the two operation revisions and replay both compact exports
+        run: |
+          git init "$RUNNER_TEMP/manifold"
+          git -C "$RUNNER_TEMP/manifold" fetch --depth=1 https://github.com/elalish/manifold.git 382a81fbf7681f920764ca98ec8f5403fc1935f9 2800e3b453e4c16b4c28530d8cdaa6451d423369
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/old" 382a81fbf7681f920764ca98ec8f5403fc1935f9
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/new" 2800e3b453e4c16b4c28530d8cdaa6451d423369
+          tools/native/build.sh "$RUNNER_TEMP/old" old operations
+          tools/native/build.sh "$RUNNER_TEMP/new" new operations
+          for op in hull warp; do
+            python3 -m solidrift reduce "$op" "examples/$op/input.obj" --allow-hulls \
+              --engine old/operations --control new/operations --replay "examples/$op/trace.json"
+            for tree in old new; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" \
+                "examples/$op/regression.cpp" "$tree/libmanifold.a" -o test-op
+              expected=0
+              if [ "$tree" = old ]; then expected=1; fi
+              result=0
+              ./test-op || result=$?
+              echo "$tree $op exit $result"
+              test "$result" = "$expected"
+            done
+          done
+  cross-version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Observe the fixed input path under a second Blender build
+        run: |
+          python -m pip install --only-binary=:all: 'bpy==5.3.1'
+          python -m pip install --no-deps .
+          python -I tools/cross_version.py
+          python -I tools/cross_version.py examples/omission/compact
+          python -I tools/cross_version.py examples/omission/minimum
+          python -I examples/omission/minimum/extent.py --expect-omission
+  reflection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Compare the mirror regression across exactly one upstream change
+        run: |
+          git init "$RUNNER_TEMP/manifold"
+          git -C "$RUNNER_TEMP/manifold" fetch --depth=1 https://github.com/elalish/manifold.git d62e3b0979a3888b0d077b01728ed809aa879204 422ab6fcee0d535da1a6928f7a5ef81b009f43cb
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/old" d62e3b0979a3888b0d077b01728ed809aa879204
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/new" 422ab6fcee0d535da1a6928f7a5ef81b009f43cb
+          for tree in old new; do
+            tools/native/build.sh "$RUNNER_TEMP/$tree" "$tree" mirror
+            ./"$tree"/mirror --original
+          done
+          old/mirror --primitive sphere32 > sphere.obj
+          python3 -m solidrift reduce mirror examples/mirror/input.obj --engine old/mirror --control new/mirror --allow-hulls --pairs --replay examples/mirror/trace.json
+          python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --budget 48 --pairs --out smaller
+          python3 -m solidrift reduce mirror sphere.obj --engine old/mirror --control new/mirror --allow-hulls --pairs --replay smaller/trace.json
+          for tree in old new; do
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" smaller/regression.cpp "$tree/libmanifold.a" -o test-mirror
+            expected=0
+            if [ "$tree" = old ]; then expected=1; fi
+            result=0
+            ./test-mirror || result=$?
+            echo "$tree mirror exit $result"
+            test "$result" = "$expected"
+            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" examples/mirror/regression.cpp "$tree/libmanifold.a" -o test-stored
+            result=0
+            ./test-stored || result=$?
+            test "$result" = "$expected"
+          done
+      - name: Exercise the held-out geometry panel on Linux
+        run: |
+          benchmarks/meshopt.sh "$RUNNER_TEMP/meshoptimizer"
+          python3 -m benchmarks.reflection old/mirror new/mirror "$RUNNER_TEMP/meshoptimizer/meshopt" comparisons
+          python3 -m benchmarks.summary comparisons

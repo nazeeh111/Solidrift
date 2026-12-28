@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "allow_hulls": true,
+  "criterion": "one-or-two-disjoint-directed-endpoints-v1",
+  "source": "f3eaff783bedccf04361b2bcdb95447332befbd45c62e9a1e64700103c2b4602",
+  "signature": {
+    "family": "native-operation-v1",
+    "operation": "mirror"
+  },
+  "budget": 48,
+  "trials": 27,
+  "counts": {
+    "retained": 1,
+    "invalid": 26
+  },
+  "steps": [
+    {
+      "trial": 1,
+      "edits": {
+        "side": 0,
+        "hull": [
+          77,
+          237,
+          113,
+          153
+        ]
+      },
+      "faces": 4,
+      "sha256": "fe1c678877d58053381a823beec5d2554456a9ea87923f314ffed3df3b2f2706"
+    }
+  ],
+  "stop": "exhausted",
+  "witness": [
+    {
+      "vertices": [
+        [
+          -1.0,
+          6.123233995736766e-17,
+          6.123233995736766e-17
+        ],
+        [
+          1.0,
+          6.123233995736766e-17,
+          6.123233995736766e-17
+        ],
+        [
+          6.123233995736767e-17,
+          -0.8314696123025455,
+          -0.5555702330196021
+        ],
+        [
+          6.123233995736767e-17,
+          -0.5555702330196021,
+          0.8314696123025453
+        ]
+      ],
+      "faces": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          1,
+          3,
+          2
+        ]
+      ]
+    }
+  ],
+  "audit": {
+    "minimal": true,
+    "checked": {
+      "invalid": 12
+    },
+    "pairs": {
+      "invalid": 12
+    }
+  }
+}

@@ -1,5 +1,11 @@
 # Native comparisons
 
+[All generated panels](results) · [Existing model files and meshoptimizer](externals.md) · [Reflection](reflection.md) · [Original pairs](development.md) · [Paper](../paper/paper.pdf)
+
+Run `python3 -m benchmarks.validate` to check the published records offline. It checks 195 comparisons on generated and external meshes, 72 on a held-out reflection defect and 14 separate development controls. It checks timing coverage, budgets, native measurements, reduction curves, operation branches and enrollment. It does not run the kernels.
+
+For a native rerun of the first 195, prepare clean pinned checkouts as described below and in [the external protocol](externals.md), then run `benchmarks/reproduce.sh ../affected ../control ../meshoptimizer ../fresh-benchmarks`. It builds the adapters, reruns all four generated panels and the model screen and requires equality except for elapsed seconds. For the extra 72 use [the reflection procedure](reflection.md). Use [the pair commands](development.md) for the two starting failures. Those controls use Linux builds and original data. Results are never pooled across panels.
+
 Start at the repository root. Python 3.14.7, Apple clang 21 on arm64 macOS, serial core, double positions, optimization level 2 and floating-point contraction off were used for the measurements. The helpers accept trusted upstream checkouts. For the historical adapter use [the regression instructions](../docs/REDUCTION.md).
 
 ```sh
@@ -15,10 +21,10 @@ python3 -m benchmarks.run "$old" "$new" ../skew --fresh
 python3 -m benchmarks.run "$old" "$new" ../ripple --ripple
 python3 -m benchmarks.run "$old" "$new" ../barrel --barrel
 python3 -m benchmarks.summary ../initial ../skew ../ripple ../barrel
-python3 -m benchmarks.summary benchmarks/results/*
+python3 -m benchmarks.validate
 ```
 
-Use new directories. The summary only reads results. Compare input hashes, affected and control measurements, retention curves and final hashes. Results on another compiler, math library or processor can differ. A trial time over the cap aborts the comparison. Terminal native confirmations are outside the cap. Reject incomplete panels. Each row records successful and invalid counts, native calls during search, elapsed seconds, the best face count after each trial and final native measurements. The search charges invalid proposals too. The score carries the final face count forward through trial 48. Runtime is illustrative because the exact validity cache is shared, order rotates, the OS schedules other work and there are no timing repetitions.
+Use new directories. The summary only reads results. Compare input hashes, affected and control measurements, retention curves and final hashes. Results on another compiler, math library or processor can differ. A trial time over the cap aborts the comparison. Terminal native confirmations are outside the cap. Reject incomplete panels. Each row records successful and invalid counts, native calls during search, elapsed seconds, the best face count after each trial and final native measurements. The search charges invalid proposals too. The score carries the final face count forward through trial 48. Elapsed seconds in the original generated panels are illustrative. The validity cache was shared between searches there. See the separate CPU study below for isolated, repeated measurements.
 
 ## Observations
 
@@ -33,7 +39,7 @@ The first two numbers in an observation are the native input volume and face cou
 * **generator** shrinks ring and sector loop counts using partition deletion, regenerates valid surfaces and falls back to qem. This uses generator information unavailable to a mesh-only reducer. It is inspired by [GReduce](https://arxiv.org/abs/2402.04623), without running that implementation.
 * **guided** uses the default contraction proposals. **spread** (`--allow-hulls`) adds small convex subsets spaced in normalized coordinates. **random-hull** samples four and five points (seed 1744) before batch-qem. **mixed** (`--mixed-hulls`) is the opt-in released search with two spread proposals, seeded five- and six-point subsets, then guided contractions. Every strategy starts from the same input under the same limit. The generator control alone can generate new vertex positions.
 
-The matched-budget results measure reduction, with no minimality claim for the benchmark endpoints.
+The matched-budget scores measure reduction. Specific exported endpoints have [separate minimality checks](../docs/REDUCTION.md).
 
 ## Reading the recorded comparisons
 
@@ -44,10 +50,34 @@ The barrel panel is the last set of eight previously unused meshes. After an inc
 | Spread | 10.40% | 40 |
 | Batched QEM | 11.93% | 42 |
 | Generator | 13.20% | 46 |
-| Mixed | 14.16% | 40 |
+| Mixed | 14.15% | 40 |
 | Default | 14.57% | 44 |
 | Random subset | 19.44% | 54 |
 | Delta debugging | 21.81% | 80 |
 | Single QEM | 51.93% | 266 |
 
 On the earlier rippled panel the generator control scored 9.22% and spread scored 18.23%. All three skewed hulls missed the original negative-volume signature. The follow-up positive deficit signature remained separate. Comparisons apply to these instances on the recorded platform.
+
+## CPU budgets
+
+[Prespecified thresholds](https://github.com/nazeeh111/Solidrift/blob/0f1491838e41124d6985e75ba43b261eef97bd7d/benchmarks/PLAN.md) · [Raw timing traces](results/cpu) · [Earlier check before contact reuse](results/cpu-prior)
+
+CPU accounting includes candidate generation, the exact validity checks, process time and terminated native child processes. Each trial counts only after completion. The search retains its 48-trial limit. Source admission, confirmations and audits are outside the budget. The script clears both geometry caches before each run and rotates strategy order in three passes. It checks each trial curve, decision counts, affected call count and terminal digest before using the timing sample. The numbers below are the percentage of initial faces retained **at** the cutoff, taking the median per input across three passes and then the mean across inputs. This differs from the average over all trial indices above.
+
+| Panel and method | 0.5 CPU seconds | 2 CPU seconds | 10 CPU seconds |
+|---|---:|---:|---:|
+| Barrel, spread or mixed | 6.35% | 6.35% | 6.35% |
+| Barrel, batched QEM | 6.97% | 6.97% | 6.97% |
+| Barrel, delta debugging | 11.00% | 10.52% | 10.52% |
+| Existing models, spread, mixed or random | 18.59% | 18.59% | 18.59% |
+| Existing models, meshoptimizer | 51.11% | 35.66% | 35.66% |
+
+Read all strategies offline or collect a new set of 264 searches on Unix with the pinned engines. These measurements cover already studied inputs. Timing varies with the host and current load.
+
+```sh
+python3 -m benchmarks.costs benchmarks/results/cpu
+python3 -m benchmarks.costs ../new-timings --repo ../control --affected ../affected-build/operations \
+  --control ../control-build/operations --meshopt ../meshopt
+```
+
+An independent rerun of the earlier rippled panel hit its 120-second guard under load. That partial comparison was discarded. The checker was optimized to reuse exact contacts and sweep closed boxes. Complete geometry reports agreed on 128 checks, and a complete repeat matched all 195 result rows except elapsed seconds. The guard and trial caps were unchanged.
