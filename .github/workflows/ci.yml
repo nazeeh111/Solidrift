@@ -86,6 +86,8 @@ jobs:
           python -I -m solidrift.regression blender --replay examples/omission/trace.json
           python -I tests/check_export.py examples/omission
           python -I tools/check_blender.py
+      - name: Compare native solver behavior at the fixed point on every accepted state
+        run: python -I tools/compare_blender.py
   manifold:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
