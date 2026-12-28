@@ -1,30 +1,63 @@
 # Solidrift
 
-**Shrink a geometry failure and replay every accepted change.**
+Reduce a geometry failure to a small, native regression test. Every accepted input must stay valid and reproduce the same measured behavior.
 
-[Native regression guide](docs/REDUCTION.md) · [Experiments and raw results](benchmarks/README.md) · [Paper](paper/paper.pdf) · [LaTeX source](paper/source.zip)
+[Manifold 1744](examples/issue1744/README.md) · [Blender union](examples/omission/README.md) · [Manifold 1781](examples/mirror/README.md) · [All commands](docs/REDUCTION.md) · [Benchmarks](benchmarks/README.md) · [Paper](paper/paper.pdf) · [LaTeX](paper/source.zip)
 
-## Native regressions in 0.2.0
+## Three tests you can run independently
 
-| Reproduction | Input triangles | Reduced | Final single-edge audit |
-|---|---:|---:|---|
-| [Manifold load](examples/diagonal/regression.cpp) on 3.4.1 | 38 | 6 | 8 invalid moves, 10 lost the diagonal and volume signature |
-| [Blender FLOAT union](examples/omission/regression.py) on 5.2.1 LTS | 132 | 16 | 22 invalid moves, 26 lost the fixed-probe signature |
+| Operation | Input triangles | What survives reduction | Native test |
+|---|---:|---|---|
+| Manifold intersection, save and reload | **380 → 22** | The same two localized surface changes and a volume increase of 0.000555293115 | [Rebuild](examples/issue1744/rebuild.py) · [C++](examples/issue1744/regression.cpp) |
+| Blender FLOAT union | **132 → 8** | The output stops at x = −23.75, excluding a point at x = 0 strictly inside B | [Short test](examples/omission/minimum/extent.py) · [Probe test](examples/omission/minimum/regression.py) |
+| Manifold reflection | **512 → 4** | Four positions acquire twelve vertices with conflicting normals | [C++](examples/mirror/regression.cpp) |
 
-Both tests run without importing Solidrift. Each witness is locally minimal for **one directed edge contraction to an existing endpoint**. The [Manifold case](examples/diagonal/trace.json) is a generated variant inspired by [issue 1744](https://github.com/elalish/manifold/issues/1744). The standalone test fails on 3.4.1 and passes at the merge of #1789. The reporter's OBJ was unavailable for this experiment. The [Blender case](examples/omission/trace.json) retains the same missing point through every accepted step.
+The two tetrahedra in the Blender example attain the smallest possible triangle count for two closed triangular shells. Each triangle must have three distinct neighbors, so each shell requires at least four faces. The reflection example reaches the same lower bound for one shell.
 
-With `bpy==5.2.1` installed in Python 3.13, run the following from the repository root.
+The 22-face intersection is **locally minimal under every simultaneous matching of directed edges to their endpoints**. Two enumerators agreed on [781,070 nonempty matchings](examples/issue1744/batches.json). The input checks rejected 707,451. All 73,619 valid candidates lost the signature. Different paths and other edit types may go smaller. An earlier 32-face result passed every one- and two-edge check.
+
+The original Manifold intermediate fails the input checks. We start with the reporter's two valid operands. The repository distributes an index-only recipe. The [two original attachments](https://github.com/elalish/manifold/issues/1744) are needed for reconstruction. A local export embeds the resulting inputs and the two changed triangle checks in a single C++ file.
+
+## Run the smallest Blender test
+
+Use Blender 5.2.1 LTS or 5.3.1. The first command should raise the specific assertion about the missing part of B on these builds. The next two commands generate and then independently reopen a script-free scene with two objects and a live Boolean modifier.
 
 ```sh
-python -m solidrift.regression blender --replay examples/omission/trace.json
-python -m solidrift.regression blender --out new-case
+case_dir=examples/omission/minimum
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python "$case_dir/extent.py"
+blender -b --factory-startup --disable-autoexec --python-exit-code 2 --python examples/omission/scene.py -- save omission.blend "$case_dir"
+blender -b --factory-startup --disable-autoexec --python-exit-code 2 --python examples/omission/scene.py -- verify omission.blend "$case_dir"
 ```
 
-The optional `--allow-hulls` strategy replaces a shell with small convex subsets if the signature survives. On eight held-back generated inputs it averaged **10.40%** of original faces across the first 48 proposals, versus 11.93% for batched quadric simplification, 13.20% for the generator-aware control and 21.81% for the delta debugging variant. The mixed strategy tied the final size. The generator control won on a separate rippled panel. [All panels and exclusions](benchmarks/results) cover two kernel defects. They do not establish a general ranking.
+For the search, install `bpy==5.2.1` in a Python 3.13 environment. From the repository root, run the following commands with a new output path.
+
+```sh
+python -m solidrift reduce blender --joint-hulls --pairs --out reduced
+python -m solidrift reduce blender --joint-hulls --pairs --replay reduced/trace.json
+python -I tools/check_blender.py reduced
+```
+
+The joint search uses a verified ten-face pilot to choose four original vertices per side. It replaces both original operands at once. Keep convex replacement disabled for a case that needs its original topology. See [the edit and signature contracts](docs/REDUCTION.md) for custom OBJ inputs, independent checks and the other three exports, a diagonal change, a thin hull and a warp with stale tangents.
+
+## What the comparisons show
+
+The score is the percentage of starting triangles remaining, averaged over 48 proposals, then over inputs. Lower scores mean earlier shrinkage. Invalid proposals count. These rows use the opt-in spread search (`--allow-hulls`). A shared proposal limit does not imply equal CPU time. The [processor study](benchmarks/README.md#cpu-budgets) measures that separately.
+
+| Inputs | Spread | Comparator | Per-input outcome |
+|---|---:|---:|---|
+| 8 held-back barrel shapes, hull and warp | 10.40% | Batched quadrics 11.93% | 4 wins, 4 losses |
+| 3 qualifying existing models, warp | 19.22% | meshoptimizer 49.81% | 1 win, 2 ties |
+| 8 new reflection cases | 9.93% | meshoptimizer 10.40% | 2 wins, 6 ties |
+
+The reflection advantage comes from reaching four faces sooner on the cube and torus. Random selection tied spread on the existing models. A generator-aware control won on a separate rippled panel. Counter-based delta debugging found smaller inputs than the original default on both [development cases](benchmarks/development.md). Those results informed the new searches. The [measurements](benchmarks/results) include losses, nonmatches, budgets and exclusions.
+
+## Upstream status
+
+Manifold 1744 and 1781 have upstream fixes. The [maintainer's response](https://github.com/elalish/manifold/issues/1744#issuecomment-8136352413) concerned an earlier generated control. They saw no current need for a historical test. The original-operand result was obtained separately. The [Blender case](examples/omission/README.md) is available for human review. No Blender report was submitted. Automated reproduction does not establish maintainer validation, acceptance or adoption.
 
 ## Earlier intervention workflow
 
-A Boolean union should combine both input solids. On this Manifold regression case, Blender's `FLOAT` solver drops the second region. Solidrift reduces the inputs while retaining that omission, then lifts a small, reversible geometry intervention back to the full model.
+The original 12-face demo uses midpoint contractions, a volume signature and a reversible intervention. It traces witness vertices back to the full model. The eight-face regression above uses a fixed point and has its own trace format.
 
 [Trace the saved case](#trace-a-patch-to-its-source) · [Try the native case](#try-the-case) · [Open the fresh investigation and reader guide](docs/presentation/README.md) · [Download the native example](https://raw.githubusercontent.com/nazeeh111/Solidrift/759241488e51110d11a94b05a8aca7681bee833a/docs/presentation/solidrift-native-reader.zip)
 
@@ -80,7 +113,7 @@ python -m solidrift analyze A.obj B.obj --blender /path/to/blender --out my-case
 
 Use a new output directory. Your original files are preserved. Accepted input is two triangular OBJ meshes, each one connected, closed and outward-oriented, with at most 256 triangles per operand. Coordinates are imported as Blender's binary32 values; the report records that conversion.
 
-The current detector is deliberately specific: a `FLOAT` union that returns approximately operand A's signed volume while omitting the larger operand B. It does not detect every kind of Boolean error. Healthy inputs or unsupported failures produce an explicit result rather than a fabricated witness.
+The earlier `analyze` command looks for a `FLOAT` union that returns approximately operand A's signed volume while omitting the larger operand B. It does not detect every kind of Boolean error. Healthy inputs or unsupported failures produce an explicit result rather than a fabricated witness.
 
 ## What travels with the bug
 
@@ -109,7 +142,7 @@ Switching to MANIFOLD also works on the unchanged full case. Use it if you only 
 
 ## Limits you can inspect
 
-The reducer is a bounded greedy search, not a globally smallest reproducer. The solid guard uses rational arithmetic on stored coordinates and conservative topology rules; it is not formally verified. Repair acceptance requires valid output surfaces, volume agreement and an oriented triangle correspondence within a declared tolerance. Equivalent surfaces with different triangulations may be refused. Agreement with MANIFOLD does not prove either output is the ideal mathematical union.
+The intervention path uses a bounded greedy search. Its result need not be globally smallest. The solid guard uses rational arithmetic on stored coordinates and conservative topology rules; it is not formally verified. Repair acceptance requires valid output surfaces, volume agreement and an oriented triangle correspondence within a declared tolerance. Equivalent surfaces with different triangulations may be refused. Agreement with MANIFOLD does not prove either output is the ideal mathematical union.
 
 A repair changes input geometry. It does not repair Blender's implementation. The patch records the actual rounded before/after coordinates, and undo uses those stored values. Budgets are checked between native queries; a single query can exceed the search-time budget. The launcher also has a whole-process timeout.
 

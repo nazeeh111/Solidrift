@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import TestCase
 
 from solidrift.io import parse_obj
+from paper.tables import tables
 from solidrift.operations import cpp, retained, healthy
 from solidrift.shrink import Mesh, digest, transform
 from tools.check_witness import certificate
@@ -47,3 +48,8 @@ class TestOperations(TestCase):
             self.assertEqual(solvers['FLOAT'][1:], [0, False])
             self.assertEqual(solvers['EXACT'][1:], [1, False])
             self.assertEqual(solvers['MANIFOLD'][1:], [1, True])
+
+    def test_paper_tables_match_unrounded_data(self):
+        root = Path(__file__).resolve().parents[1]/'paper'
+        for filename, expected in tables():
+            self.assertEqual((root/filename).read_text(), expected)

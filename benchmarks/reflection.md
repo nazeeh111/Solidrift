@@ -15,3 +15,19 @@ Use at most 48 proposals per method and eligible mesh. Count invalid, nonshrinki
 Compare the eight strategies from the existing file panel, including upstream meshoptimizer at the same version. Add a [counter-based delta debugging](https://arxiv.org/abs/2408.04735) control following Algorithm 2 with initial probability 0.1, using a shortest-edge matching as removable elements. Each successful deletion contracts its edges. Reindex the remaining elements of that matching after success, continue through the current round and decrease block size with the round number. Begin another matching after a productive pass. Fall back to single directed edges if a whole matching fails. This adapts the research algorithm to legal moves on closed surfaces.
 
 A vertex subset can discard shape, including a hole. Report this explicitly. This study measures failure isolation and makes no claim about visual fidelity or superiority on arbitrary properties.
+
+## Observed outcomes
+
+[Protocol revision](https://github.com/nazeeh111/Solidrift/blob/c914810875b19532c396c098f5adf9ee33d9a0e8/benchmarks/reflection.md) · [Mac records](results/reflection) · [Linux measurements](https://github.com/nazeeh111/Solidrift/actions/runs/52286404123/job/161698865116) · [Linux summary](results/mirror-linux.json)
+
+All eight cases matched. On both platforms spread and mixed scored 9.928%, meshoptimizer 10.399% and the random subset control 12.634%. Each reached four faces on all eight shapes. Against meshoptimizer, spread won on the cube and torus and tied six times on the Mac. The tetrahedron replacing the torus no longer has a hole. On the same Mac runs the batched quadric, delta debugging and counter-based controls scored 16.516%, 20.370% and 24.713%. The corresponding Linux results were 16.881%, 20.430% and 24.141%. Different floating-point and primitive exports can affect the order and the final geometry. The difference is small and concerns these inputs alone.
+
+Use the [reflection builds](../examples/mirror/README.md) and the [meshoptimizer adapter](externals.md), then run from the repository root. The exact comparison targets the recorded Mac environment. The first three commands work independently of that comparison.
+
+```sh
+old=reflection/before-build/mirror
+new=reflection/after-build/mirror
+python3 -m benchmarks.reflection "$old" "$new" ../meshopt ../new-reflection
+python3 -m benchmarks.summary ../new-reflection
+python3 -m benchmarks.compare --reflection ../new-reflection
+```

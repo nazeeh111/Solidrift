@@ -1,4 +1,6 @@
-# Evidence and scope
+# Intervention evidence and scope
+
+This page covers the original 12-triangle intervention study. The later [native regression tests](REDUCTION.md) use different acceptance criteria. The [comparison data](../benchmarks/README.md) cover additional operations.
 
 The public demo is a recorded native run of the release-candidate engine, not a browser simulation. Download its [complete evidence bundle](https://nazeeh111.github.io/Solidrift/demo/evidence.zip), extract it, and run:
 
