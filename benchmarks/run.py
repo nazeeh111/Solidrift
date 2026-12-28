@@ -8,6 +8,7 @@ from pathlib import Path
 import time
 
 from solidrift.guard import cross, dot, sub
+from solidrift.operations import healthy
 from solidrift.shrink import (contract, digest, edges, length, matching, proposals,
                               size, chunks, with_subsets, with_spread, transform)
 from .cases import fixtures, measure, retained, surface
@@ -132,21 +133,6 @@ def run(binary, control, op, r, s, mesh, method, fresh, tick=None):
                 counts=dict(Counter(x for x, _ in records)), final=digest(state),
                 affected=old, control=new, curve=[n for _, n in records],
                 faces=size(state))
-
-
-def healthy(op, mesh, obs):
-    if not obs or not all(map(math.isfinite, obs)):
-        return False
-    v, n, *details = obs
-    from solidrift.defects import volume
-    if not math.isclose(v, volume(mesh), rel_tol=1e-8) or n != len(mesh.faces):
-        return False
-    if op.startswith('hull'):
-        status, count, result = details
-        return status == 0 and count > 0 and result >= .99999999 * v
-    original, stale, stretched, refined = details
-    return (original > 0 and stale == 0 and math.isclose(stretched, 2*v, rel_tol=1e-8)
-            and math.isclose(refined, stretched, rel_tol=1e-8))
 
 
 def main():

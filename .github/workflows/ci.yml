@@ -150,3 +150,32 @@ jobs:
               test "$result" = "$3"
             done
           done
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build the two operation revisions and replay both compact exports
+        run: |
+          git init "$RUNNER_TEMP/manifold"
+          git -C "$RUNNER_TEMP/manifold" fetch --depth=1 https://github.com/elalish/manifold.git 382a81fbf7681f920764ca98ec8f5403fc1935f9 2800e3b453e4c16b4c28530d8cdaa6451d423369
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/old" 382a81fbf7681f920764ca98ec8f5403fc1935f9
+          git -C "$RUNNER_TEMP/manifold" worktree add --detach "$RUNNER_TEMP/new" 2800e3b453e4c16b4c28530d8cdaa6451d423369
+          tools/native/build.sh "$RUNNER_TEMP/old" old operations
+          tools/native/build.sh "$RUNNER_TEMP/new" new operations
+          for op in hull warp; do
+            python3 -m solidrift reduce "$op" "examples/$op/input.obj" --allow-hulls \
+              --engine old/operations --control new/operations --replay "examples/$op/trace.json"
+            for tree in old new; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$tree/include" -I"$tree" \
+                "examples/$op/regression.cpp" "$tree/libmanifold.a" -o test-op
+              expected=0
+              if [ "$tree" = old ]; then expected=1; fi
+              result=0
+              ./test-op || result=$?
+              echo "$tree $op exit $result"
+              test "$result" = "$expected"
+            done
+          done

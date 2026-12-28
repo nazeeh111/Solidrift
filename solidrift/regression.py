@@ -7,7 +7,7 @@ import subprocess
 
 from .defects import (blender_case, blender_oracle, canopy, flip_signature,
                       ingest, manifold_oracle, volume)
-from . import roundtrip
+from . import operations, roundtrip
 from .artifact import capture
 from .io import MAX_INPUT_BYTES, atomic_json, parse_report, parse_obj, read_input
 from .shrink import (Mesh, audit, proposals, search, size, verified_state,
@@ -76,6 +76,13 @@ def blender_script(state, signature):
 
 
 def configure(args):
+    if args.family in ('hull', 'warp'):
+        if (len(args.inputs) != 1 or not args.engine or not args.control
+                or args.tolerance is not None or args.probe):
+            raise ValueError('provide one OBJ, --engine OLD and --control FIXED')
+        raw = capture(args.inputs[0], MAX_INPUT_BYTES)
+        mesh = Mesh.read(parse_obj(raw, binary64=True)[0])
+        return operations.prepare(mesh, args.family, args.engine, args.control)
     if args.family == 'roundtrip':
         if (len(args.inputs) != 2 or not args.engine or not args.control
                 or args.tolerance is not None or args.probe):
@@ -83,7 +90,7 @@ def configure(args):
         raw = [capture(f, MAX_INPUT_BYTES) for f in args.inputs]
         return (*roundtrip.prepare(raw, args.engine, args.control), raw)
     if args.control:
-        raise ValueError('--control is only for roundtrip')
+        raise ValueError('--control requires roundtrip, hull or warp')
     if args.family == 'blender':
         if args.engine or args.tolerance is not None:
             raise ValueError('Blender uses the installed bpy module')
@@ -112,10 +119,10 @@ def configure(args):
 
 
 def arguments(parser):
-    parser.add_argument('family', choices=['manifold', 'blender', 'roundtrip'])
+    parser.add_argument('family', choices=['manifold', 'blender', 'roundtrip', 'hull', 'warp'])
     parser.add_argument('inputs', nargs='*')
     parser.add_argument('--engine', type=Path, help='trusted native executable for the affected build')
-    parser.add_argument('--control', type=Path, help='reference roundtrip executable')
+    parser.add_argument('--control', type=Path, help='trusted native executable for the control build')
     parser.add_argument('--tolerance', type=float)
     parser.add_argument('--probe', type=float, nargs=3)
     parser.add_argument('--budget', type=int, help='candidate trials (30000 for roundtrip, 1500 otherwise)')
@@ -165,6 +172,8 @@ def execute(parser, args):
             files.update({'A.obj': operands[0], 'B.obj': operands[1],
                           'regression.cpp': source.encode()})
             report['measurements'] = measurements
+        elif args.family in ('hull', 'warp'):
+            files['regression.cpp'] = operations.cpp(state[0], signature).encode()
         elif args.family == 'manifold':
             files['regression.cpp'] = cpp(state[0], signature).encode()
         else:
