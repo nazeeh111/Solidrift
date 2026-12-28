@@ -146,3 +146,75 @@ def prepare(raw, affected, fixed):
     if not oracle(state):
         raise ValueError('OBJ normalization changed the signature')
     return state, signature, oracle
+
+
+def export(state, raw, signature, affected, fixed):
+    """A local self-contained native test with the two fixed face witnesses."""
+    _, hints = read_pair(raw)
+    payloads = [obj(m, h) for m, h in zip(state, hints)]
+    result, lines = observe(affected, payloads)
+    reference, _ = observe(fixed, payloads, False)
+    if not defect(state, result, lines, signature) or not stable(state, result, reference):
+        raise ValueError('native export lost its controlled defect')
+    cut = result['c']['faces']
+    c, d = faces(lines[:cut]), faces(lines[cut:])
+
+    def corners(delta, key):
+        face, = [t for t in delta if feature(t) == signature[key]]
+        return ', '.join(repr(x) for point in face for x in point)
+
+    source = f'''// Self-contained OBJ intersection/reload regression. Compile against Manifold.
+// Exit 0 for a stable reload, 1 for the same defect, 2 for other behavior.
+#include <manifold/manifold.h>
+#include <array>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+
+using namespace manifold;
+
+int countFace(const MeshGL64& mesh, const std::array<double, 9>& face) {{
+  int count = 0;
+  for (size_t i = 0; i < mesh.triVerts.size(); i += 3) {{
+    for (size_t start = 0; start < 3; ++start) {{
+      bool match = true;
+      for (size_t v = 0; v < 3; ++v) {{
+        const auto off = mesh.triVerts[i + (v + start) % 3] * mesh.numProp;
+        for (size_t j = 0; j < 3; ++j)
+          match &= std::abs(mesh.vertProperties[off + j] - face[3*v + j]) <= 5.01e-10;
+      }}
+      if (match) {{ ++count; break; }}
+    }}
+  }}
+  return count;
+}}
+
+int main() {{
+  std::istringstream left(R"obj({payloads[0].decode('ascii')})obj");
+  std::istringstream right(R"obj({payloads[1].decode('ascii')})obj");
+  const auto a = Manifold::ReadOBJ(left);
+  const auto b = Manifold::ReadOBJ(right);
+  if (a.NumTri() != {len(state[0].faces)} || b.NumTri() != {len(state[1].faces)}) return 2;
+  const auto c = a ^ b;
+  std::stringstream file;
+  if (!c.WriteOBJ(file)) return 2;
+  const auto d = Manifold::ReadOBJ(file);
+  for (const auto* m : {{&a, &b, &c, &d}})
+    if (m->Status() != Manifold::Error::NoError || m->IsEmpty() ||
+        !std::isfinite(m->Volume()) || m->Volume() <= 0) return 2;
+  const double gain = d.Volume() - c.Volume();
+  std::cout << std::setprecision(17) << c.Volume() << " -> " << d.Volume() << '\\n';
+  if (c.NumTri() != {result['c']['faces']} ||
+      std::abs(c.Volume() - {result['c']['volume']!r}) > 1e-8*c.Volume()) return 2;
+  if (c.NumTri() == d.NumTri() && std::abs(gain) <= c.Volume()*1e-10) return 0;
+  const auto before = c.GetMeshGL64(), after = d.GetMeshGL64();
+  const std::array<double, 9> lost = {{{corners(c-d, 'lost')}}};
+  const std::array<double, 9> added = {{{corners(d-c, 'added')}}};
+  constexpr double expected = {signature['gain']!r};
+  return d.NumTri() < c.NumTri() && std::abs(gain - expected) <= 1e-5*expected &&
+         countFace(before, lost) > countFace(after, lost) &&
+         countFace(after, added) > countFace(before, added) ? 1 : 2;
+}}
+'''
+    return source, payloads, dict(affected=result, control=reference)

@@ -44,7 +44,9 @@ def edges(state):
 
 def contract(state, edits):
     """Return None for a non-matching, non-edge or non-closed candidate."""
-    if not edits or any(type(i) is not int for e in edits for i in e):
+    if (not isinstance(edits, (list, tuple)) or not edits
+            or any(not isinstance(e, (list, tuple)) or len(e) != 3
+                   or any(type(i) is not int for i in e) for e in edits)):
         return None
     legal = set(edges(state))
     touched = set()
@@ -210,31 +212,57 @@ def search(start, signature, oracle, budget=512, generate=proposals, seconds=Non
                        witness=[m.data() for m in state])
 
 
-def replay(start, report, signature, oracle):
+def same_json(a, b):
+    # Python equality accepts True as 1 and False as 0 in a nested object.
+    return json.dumps(a, sort_keys=True, allow_nan=False) == json.dumps(
+        b, sort_keys=True, allow_nan=False)
+
+
+def verified_state(start, report, signature, oracle):
     """Recheck geometry and execute native code at every retained state."""
-    if (type(report.get('budget')) is not int or type(report.get('trials')) is not int
+    if (type(report.get('schema_version')) is not int or report['schema_version'] != 1
+            or type(report.get('budget')) is not int or report['budget'] < 1
+            or type(report.get('trials')) is not int
             or not 0 <= report['trials'] <= report['budget']
             or type(report.get('allow_hulls', False)) is not bool
             or not isinstance(report.get('steps'), list)):
         raise ValueError('invalid replay metadata')
     if (report.get('criterion') != 'single-directed-endpoint-v1' or
-            report['signature'] != signature or report['source'] != digest(start) or
+            not same_json(report['signature'], signature) or report['source'] != digest(start) or
             not all(m.valid() for m in start) or not oracle(start)):
         raise ValueError('source or signature mismatch')
+    compact = 'witness_sha256' in report
+    if compact == ('witness' in report):
+        raise ValueError('need exactly one final geometry or digest')
+    if 'counts' in report:
+        counts = report['counts']
+        if (not isinstance(counts, dict) or set(counts)-{'invalid', 'changed', 'retained'}
+                or not all(type(x) is int and x >= 0 for x in counts.values())
+                or sum(counts.values()) != report['trials']
+                or counts.get('retained', 0) != len(report['steps'])):
+            raise ValueError('inconsistent trial counts')
     state = start
     previous = 0
     for step in report['steps']:
-        if type(step['trial']) is not int or not previous < step['trial'] <= report['trials'] <= report['budget']:
+        if not isinstance(step, dict) or type(step.get('trial')) is not int or not previous < step['trial'] <= report['trials'] <= report['budget']:
             raise ValueError('invalid trial ordinal')
         previous = step['trial']
         if isinstance(step['edits'], dict) and not report.get('allow_hulls', False):
             raise ValueError('hull replacement not enabled')
         status, state = evaluate(state, step['edits'], oracle)
-        if status != 'retained' or digest(state) != step['sha256'] or size(state) != step['faces']:
+        if (status != 'retained' or type(step['faces']) is not int or size(state) != step['faces']
+                or (not compact or 'sha256' in step) and digest(state) != step['sha256']):
             raise ValueError('invalid step or failure drift')
-    if report['witness'] != [m.data() for m in state]:
+    if compact:
+        if digest(state) != report['witness_sha256']:
+            raise ValueError('witness digest mismatch')
+    elif not same_json(report['witness'], [m.data() for m in state]):
         raise ValueError('witness mismatch')
     result = audit(state, oracle)
-    if result != report['audit']:
+    if not same_json(result, report['audit']):
         raise ValueError('audit mismatch')
-    return result
+    return state, result
+
+
+def replay(start, report, signature, oracle):
+    return verified_state(start, report, signature, oracle)[1]

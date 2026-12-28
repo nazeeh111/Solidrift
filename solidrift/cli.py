@@ -205,6 +205,9 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description='Shrink a real Boolean failure, lift a reversible repair, export the evidence.')
     parser.add_argument('--version',action='version',version=__version__)
     sub=parser.add_subparsers(dest='command',required=True)
+    from . import regression
+    reduce_parser=sub.add_parser('reduce', help='reduce or replay a native failure and export its regression test')
+    regression.arguments(reduce_parser)
     for name in ('analyze','demo'):
         p=sub.add_parser(name)
         if name=='analyze':p.add_argument('a');p.add_argument('b')
@@ -217,6 +220,7 @@ def main(argv=None):
         p=sub.add_parser(name);p.add_argument('report');p.add_argument('artifact');p.add_argument('a');p.add_argument('b');p.add_argument('--out',required=True)
         if name=='replay':p.add_argument('--blender',required=True);p.add_argument('--max-seconds',type=float,default=60)
     args=parser.parse_args(argv)
+    if args.command=='reduce':return regression.execute(reduce_parser,args)
     try:
         if args.command in ('artifact','apply','undo','replay'):return intervention(args)
         if args.command=='view':return view(args)

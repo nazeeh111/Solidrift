@@ -35,3 +35,7 @@ for unit in "$root"/src/*.cpp; do
 done
 ar rcs libmanifold.a ./*.o
 "$cxx" -std=c++20 -DMANIFOLD_PAR=-1 -I. -I"$root/include" "$source" libmanifold.a -o "$target"
+
+if test "$target" = ingest; then
+  "$cxx" -std=c++20 -DMANIFOLD_PAR=-1 -I. -I"$root/include" "$(dirname "$source")/roundtrip.cpp" libmanifold.a -o roundtrip
+fi

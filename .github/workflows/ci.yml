@@ -110,27 +110,36 @@ jobs:
         run: |
           # External issue attachments have no uptime guarantee or redistribution grant.
           # Inspect only within the disposable runner. Never export the file.
-          fixture="$RUNNER_TEMP/issue-1744.obj"
-          if curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
-              --location --max-filesize 1048576 --max-time 30 \
-              'https://github.com/user-attachments/files/28500261/c.txt' -o "$fixture"; then
-            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest --sha256 1f3096f5714300a3c0c9bc84ba91fdffaed9247b3e0ac4aa9210aa86d4288dd5
-          else
-            echo "::warning::Original 1744 attachment unavailable. Only the generated control was tested."
-          fi
-          for pair in "before old" "after fixed"; do
-            set -- $pair
-            c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" tools/native/roundtrip.cpp "$2/libmanifold.a" -o "$2/roundtrip"
-          done
           fetch_obj() {
             curl --proto '=https' --proto-redir '=https' --max-redirs 3 --fail --silent \
               --location --max-filesize 1048576 --max-time 30 \
               "https://github.com/user-attachments/files/$1/$2.txt" -o "$RUNNER_TEMP/$2.obj"
           }
-          if [ -s "$fixture" ] && fetch_obj 28500262 a && fetch_obj 28500263 b; then
-            python3 -m tools.issue1744 "$fixture" old/ingest fixed/ingest --pair \
-              "$RUNNER_TEMP/a.obj" "$RUNNER_TEMP/b.obj" old/roundtrip fixed/roundtrip
-            python3 -u -m tools.reduce1744 "$RUNNER_TEMP/a.obj" "$RUNNER_TEMP/b.obj" old/roundtrip fixed/roundtrip
+          if fetch_obj 28500261 c; then
+            python3 -m tools.issue1744 "$RUNNER_TEMP/c.obj" old/ingest fixed/ingest \
+              --sha256 1f3096f5714300a3c0c9bc84ba91fdffaed9247b3e0ac4aa9210aa86d4288dd5
           else
-            echo "::warning::One or more original 1744 operands unavailable."
+            echo "::warning::No intermediate mesh. Its individual validity was not retested."
           fi
+          if ! fetch_obj 28500262 a || ! fetch_obj 28500263 b; then
+            echo "::warning::Original 1744 inputs unavailable. The roundtrip was not retested."
+            exit 0
+          fi
+          a="$RUNNER_TEMP/a.obj"
+          b="$RUNNER_TEMP/b.obj"
+          python3 examples/issue1744/rebuild.py "$a" "$b" independent
+          python3 -m solidrift reduce roundtrip "$a" "$b" --engine old/roundtrip --control fixed/roundtrip \
+            --replay examples/issue1744/recipe.json --out extracted
+          cmp extracted/A.obj independent/A.obj
+          cmp extracted/B.obj independent/B.obj
+          python3 -I tools/check_witness.py independent old/roundtrip fixed/roundtrip
+          python3 -u -m tools.reduce1744 "$a" "$b" old/roundtrip fixed/roundtrip
+          for pair in "before old 1" "after fixed 0"; do
+            set -- $pair
+            for source in extracted/regression.cpp examples/issue1744/regression.cpp; do
+              c++ -std=c++20 -DMANIFOLD_PAR=-1 -I"$RUNNER_TEMP/$1/include" "$source" "$2/libmanifold.a" -o test-roundtrip
+              result=0
+              ./test-roundtrip independent/A.obj independent/B.obj || result=$?
+              test "$result" = "$3"
+            done
+          done
