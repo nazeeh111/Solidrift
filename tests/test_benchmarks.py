@@ -46,3 +46,28 @@ class Panels(unittest.TestCase):
         self.assertEqual(size(end), 4)
         trace['audit'] = audit(end, lambda _: True)
         self.assertTrue(replay(start, trace, {}, lambda _: True)['minimal'])
+
+    def test_entire_release_and_faults(self):
+        import copy
+        from benchmarks.models import METHODS
+        from benchmarks.validate import all_panels, case
+        root = Path(__file__).resolve().parents[1]/'benchmarks/results'
+        self.assertEqual(all_panels(root), 195)
+        source = json.loads(next((root/'models/runs').glob('*.json')).read_bytes())
+        for mutation in ('duplicate', 'drift', 'budget', 'missing', 'observation', 'path'):
+            d = copy.deepcopy(source)
+            row = d['runs'][0]
+            if mutation == 'duplicate':
+                d['runs'][1] = row
+            elif mutation == 'drift':
+                row['affected'][3] = 0
+            elif mutation == 'budget':
+                d['max_trials'] = 50
+            elif mutation == 'missing':
+                d['runs'].pop()
+            elif mutation == 'observation':
+                d['control'][3] = 1
+            elif mutation == 'path':
+                row['path'] = []
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                case(d, METHODS, 300, external=True)

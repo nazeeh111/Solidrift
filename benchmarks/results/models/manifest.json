@@ -1,0 +1,298 @@
+{
+  "revision": "2800e3b453e4c16b4c28530d8cdaa6451d423369",
+  "models": [
+    {
+      "file": "Cray_left.obj",
+      "sha256": "4276e824ed0e6c5e776357561adfae51b650f961dbfcb3be4c42567191e7a607",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "Cray_right.obj",
+      "sha256": "064af131332e0713eed0c712d822321d65da281c8c53f67aec6fff7557fba1e6",
+      "excluded": "line 3: coordinate must be finite and within +/-1,000,000"
+    },
+    {
+      "file": "Generic_Twin_7081.1.t0_left.obj",
+      "sha256": "378c4ee0ed86465d8d6c5d2439b44bdd1ff21b066bedd029411662de713a5bef",
+      "excluded": "OBJ exceeds 1 MiB input limit"
+    },
+    {
+      "file": "Generic_Twin_7081.1.t0_right.obj",
+      "sha256": "743cbdbf63e7cd08177b90764925d356984f9407cb6e6a2c685f5e7b6cdc43f0",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "Generic_Twin_7863.1.t0_left.obj",
+      "sha256": "cdc87c0d0a01aea1abf46dbb733d71740a92a44290e02c4dc74ef111dda74b22",
+      "source": "e547a942f258d747578088a637f3446b0f59ee49f7897bee1226104b02921378",
+      "faces": 212,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "Generic_Twin_7863.1.t0_right.obj",
+      "sha256": "7e6799c29481e8871f6bda3c392fcad584f1f53097c027097284224fb2c3f12d",
+      "source": "37cc446893cd9cb85ca56a621e677b8ff60be96b6e6988725b7a1ddf9cbc2df1",
+      "faces": 244,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "Havocglass8_left.obj",
+      "sha256": "d615109be824305941058a3c6ace90a01ad179c081c136e8a4f37ede5950bb6d",
+      "source": "24c33d11032e9dd2ed4653864c8de180c80915357bfd815dd23f454f689b9b36",
+      "faces": 164,
+      "cases": [
+        {
+          "op": "hull-deficit",
+          "affected": [
+            2779422.2435304653,
+            164.0,
+            0.0,
+            80.0,
+            3064642.593833218
+          ],
+          "control": [
+            2779422.2435304653,
+            164.0,
+            0.0,
+            92.0,
+            3064684.2926172414
+          ],
+          "excluded": "signature absent"
+        },
+        {
+          "op": "warp",
+          "affected": [
+            2779422.2435304653,
+            164.0,
+            1968.0,
+            1968.0,
+            5558844.487060931,
+            47902497.80375936
+          ],
+          "control": [
+            2779422.2435304653,
+            164.0,
+            1968.0,
+            0.0,
+            5558844.487060931,
+            5558844.487060916
+          ],
+          "excluded": null
+        }
+      ]
+    },
+    {
+      "file": "Havocglass8_right.obj",
+      "sha256": "3427f4cb99565ad8b89e3dec05944cb13b3286eca021cd8ff578dc56aad0e955",
+      "source": "da19847070731499c343026ca67f8fb144934dc1d72b4d25198f099aac2003d7",
+      "faces": 12,
+      "cases": [
+        {
+          "op": "hull-deficit",
+          "affected": [
+            348996.7626704426,
+            12.0,
+            0.0,
+            12.0,
+            348995.5793991517
+          ],
+          "control": [
+            348996.7626704426,
+            12.0,
+            0.0,
+            12.0,
+            348996.76267044444
+          ],
+          "excluded": "signature absent"
+        },
+        {
+          "op": "warp",
+          "affected": [
+            348996.7626704426,
+            12.0,
+            144.0,
+            144.0,
+            697993.5253408852,
+            15523471.660199713
+          ],
+          "control": [
+            348996.7626704426,
+            12.0,
+            144.0,
+            0.0,
+            697993.5253408852,
+            697993.5253408739
+          ],
+          "excluded": null
+        }
+      ]
+    },
+    {
+      "file": "Offset1.obj",
+      "sha256": "e46b6e4f47e6b7f80eaf87cc0298674403e07136b19086f36af0bb98841bb997",
+      "excluded": "related series"
+    },
+    {
+      "file": "Offset2.obj",
+      "sha256": "eacbd24925a91811e6e296bceaea14b4d8fdc93323674d3fb8c3e16ea9017fe3",
+      "excluded": "related series"
+    },
+    {
+      "file": "Offset3.obj",
+      "sha256": "ca13ac6d4154725116886999d576ce22c164e55a3fccb645ef71e17b0871e8a6",
+      "excluded": "related series"
+    },
+    {
+      "file": "Offset4.obj",
+      "sha256": "c894fd2ca43a8cc0ce259cc2473c7062efc59dd7217603a91c1b7d897e0264c3",
+      "excluded": "related series"
+    },
+    {
+      "file": "dedupe_stale_duplicate.obj",
+      "sha256": "3131e24d27914a363a5ac0e0de9fa4e2dfc25a25d886a67ffa47a6e4ca5b32ee",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "degenerate_split_quad_first.obj",
+      "sha256": "9703807e5abd0aef8bb800f69c7b333eef8e3bb75c54056f86d743461f81b938",
+      "source": "419a32e08bdf5c768cade7aaf4087725ad6e12dd417f935219972a27d46d8e62",
+      "faces": 100,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_split_quad_second.obj",
+      "sha256": "59d798182edb62e0309511a63955a7650d9dd686573d844dd6ea01431ef00d41",
+      "source": "de6355f58e53c72cb20cca907a685a5b4c4ee0361e74ad2c6c5a242a5d836b19",
+      "faces": 20,
+      "cases": [
+        {
+          "op": "hull-deficit",
+          "affected": [
+            0.26013327607478687,
+            20.0,
+            0.0,
+            20.0,
+            0.26013327607478676
+          ],
+          "control": [
+            0.26013327607478687,
+            20.0,
+            0.0,
+            20.0,
+            0.26013327607478676
+          ],
+          "excluded": "signature absent"
+        },
+        {
+          "op": "warp",
+          "affected": [
+            0.26013327607478687,
+            20.0,
+            240.0,
+            240.0,
+            0.5202665521495737,
+            1.7718731036330861
+          ],
+          "control": [
+            0.26013327607478687,
+            20.0,
+            240.0,
+            0.0,
+            0.5202665521495737,
+            0.5202665521495735
+          ],
+          "excluded": null
+        }
+      ]
+    },
+    {
+      "file": "degenerate_split_quad_shared_a.obj",
+      "sha256": "4b55c75cd730c6912a31f7ac7fde0535903cec5c9012bf5a7ecbff45f0e3311b",
+      "source": "3b50018926dc0c381ac62b20b6e3e03ea99bfe55934d8fbc9eac7733d57e97de",
+      "faces": 84,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_split_quad_shared_b.obj",
+      "sha256": "eec8015cd397cec31d8269858cef94a96043722606d83b8b6fea223392009f7f",
+      "source": "eb6d6c24bbca1d8974cd9cf32486968360b8a7d02e28891b7928379c28da40cb",
+      "faces": 84,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_split_quad_shared_c.obj",
+      "sha256": "60ddc8c489506cb65c91c4b4ed2a53cd7f089c987e96e6a663d8156bff179a3e",
+      "source": "19bea89ee55db0851ead95538fcdd9f0a88ce4c3856aae2a55236522a79b7824",
+      "faces": 80,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_swap_cycle_first.obj",
+      "sha256": "69a66e8ee21cdfdceaed49a16abd4fc30e4209898e9367509e3b4db06d6849d8",
+      "excluded": "line 419: at most 256 triangles per operand"
+    },
+    {
+      "file": "degenerate_swap_cycle_second.obj",
+      "sha256": "d5f05523c8905f09b8c2c546f0352ef81b196813b12a52944c4fd632c7faba3c",
+      "source": "6bcc36943ac4923df75ce3985cd46c0f35131b00305bd1d6bbb1c08c6ec6da42",
+      "faces": 184,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_swap_loop_a.obj",
+      "sha256": "9487452a913fe2ced07b6b43477a245c1cdf920c2f37f30c094711002ae1833d",
+      "source": "ec36d642304e29f9e047d1450617728221d740711db8eac1b2b8a31ee378e4c1",
+      "faces": 204,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_swap_loop_b.obj",
+      "sha256": "4a54d7cfa4711de7d63e171656f7c9540ae3557474cf3ec83216c5d2edb827a5",
+      "source": "96ec0a4fa0e33ccde95b79faa777ec9bf9c726007bb69aa0cd6eaf32fb177a33",
+      "faces": 218,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "degenerate_swap_loop_c.obj",
+      "sha256": "2734529e00c891b196807071d017a18e1d4d79b5105f898289f9443a6a903223",
+      "source": "bfcf38ce0c21f11d3943a8295ee5f294d440728132b71cc965fe8dbd6043d2b7",
+      "faces": 210,
+      "excluded": "invalid input"
+    },
+    {
+      "file": "hull-body.obj",
+      "sha256": "a7f2cdaa5bcf97f0a6c9e7b8de46b653955e7af4e95bab0f576608881ebf9f26",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "hull-mask.obj",
+      "sha256": "9b40b7fda026c2b08e82b57df2dbc8460e35582720cf44a6b563d594d64ef513",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "openscad-nonmanifold-crash.obj",
+      "sha256": "497bd6df29f4c6fd4f3e85f72c31d88e95f01eb11ff1ec51b674e5b459fafcea",
+      "excluded": "line 260: at most 256 vertices per operand"
+    },
+    {
+      "file": "r1.obj",
+      "sha256": "fd5b5c87b1fc5597243f9e1d73eb46470ebecb0efd9cec966a8de3809d1e48b5",
+      "excluded": "line 261: at most 256 vertices per operand"
+    },
+    {
+      "file": "r2.obj",
+      "sha256": "78d82c3295a7022c9c18d6bca54a491443c6db03a5b54f8739a23bffea96c82a",
+      "excluded": "line 261: at most 256 vertices per operand"
+    },
+    {
+      "file": "self_intersectA.obj",
+      "sha256": "924331ec4fb079dc9250d1f656b47d97c049162a5a049b76381c36559edb36f3",
+      "excluded": "line 259: at most 256 vertices per operand"
+    },
+    {
+      "file": "self_intersectB.obj",
+      "sha256": "8861af4b7d694f3c4c85c9f083ac105a9b37f4b55f231f3559f8c91827acdf4e",
+      "excluded": "line 259: at most 256 vertices per operand"
+    }
+  ]
+}
