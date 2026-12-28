@@ -1,4 +1,5 @@
 """Reduce a published failure without copying the source geometry into the log."""
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -13,19 +14,26 @@ ORIGINALS = ('74fa999f6614f7649604414557a8c5dd425f08eb96fa7d4f2fef091b8b675c93',
 
 
 def main(a, b, affected, fixed):
-    import hashlib
     raw = [capture(f, MAX_INPUT_BYTES) for f in (a, b)]
     if tuple(hashlib.sha256(f).hexdigest() for f in raw) != ORIGINALS:
         raise ValueError('originals changed')
     source, signature, oracle = prepare(raw, affected, fixed)
     print('roundtrip baseline', digest(source), json.dumps(signature), flush=True)
-    final, report = search(source, signature, oracle, 1200)
+    final, report = search(source, signature, oracle, 30000)
     print('roundtrip search', size(source), size(final), report['trials'], report['counts'], flush=True)
     for step in report['steps']:
-        print('roundtrip step', step['trial'], json.dumps(step['edits'], separators=(',', ':')))
+        print('roundtrip step', step['trial'], step['faces'], json.dumps(step['edits'], separators=(',', ':')))
     report['audit'] = audit(final, oracle)
     print('roundtrip audit', digest(final), json.dumps(report['audit']), flush=True)
     replay(source, report, signature, oracle)
+    if not report['audit']['minimal']:
+        raise ValueError('a smaller reproducer remains')
+    # An endpoint move never creates coordinates. The following reconstruction
+    # refers only to indices, without publishing any attachment coordinates.
+    for side, (before, after) in enumerate(zip(source, final)):
+        indices = [before.vertices.index(p) for p in after.vertices]
+        print('selected vertices', side, indices)
+        print('witness faces', side, len(after.faces))
     payloads = [obj(m, h) for m, h in zip(final, read_pair(raw)[1])]
     for name, engine in [('affected', affected), ('control', fixed)]:
         print('roundtrip result', name, json.dumps(observe(engine, payloads, False)[0]))
