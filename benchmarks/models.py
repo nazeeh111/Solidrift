@@ -50,7 +50,7 @@ def confirm(args, op, mesh):
     return dict(affected=old, control=new)
 
 
-def compare(args, op, mesh, method):
+def compare(args, op, mesh, method, tick=None):
     gate._cached.cache_clear()
     start = time.monotonic()
     state = (mesh,)
@@ -79,6 +79,8 @@ def compare(args, op, mesh, method):
                         path.append([len(curve)+1, digest(state)])
             evaluations[status] += 1
             curve.append(size(state))
+            if tick is not None:
+                tick()
             if time.monotonic() - start > CAP:
                 raise TimeoutError('elapsed cap hit')
             if status == 'kept':

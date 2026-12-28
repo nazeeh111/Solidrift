@@ -93,7 +93,7 @@ def alternatives(state, method, dims):
         yield contract(state, [edge]), dims
 
 
-def run(binary, control, op, r, s, mesh, method, fresh):
+def run(binary, control, op, r, s, mesh, method, fresh, tick=None):
     state = (mesh,)
     dims = r, s, mesh.vertices[-1][2], fresh
     cap = 300 if fresh == "barrel" else 120
@@ -112,6 +112,8 @@ def run(binary, control, op, r, s, mesh, method, fresh):
                     status = 'kept'
                     state, dims = trial, shape
             records.append([status, size(state)])
+            if tick is not None:
+                tick()
             if status == 'kept':
                 break
         else:
